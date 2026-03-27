@@ -1,0 +1,231 @@
+# Payments App
+
+Web app for recurring payment templates and billing: **React 18**, **TypeScript**, **Vite**, **Tailwind CSS**, **React Router**, **Supabase** (Auth + Postgres), **react-i18next** (English UI).
+
+## Requirements
+
+- **Node.js** 18+ (LTS recommended)
+- A **[Supabase](https://supabase.com)** project
+
+## Quick setup
+
+1. Clone the repo and install dependencies.
+2. Run the SQL script `supabase/setup_database.sql` in Supabase.
+3. Copy `.env.local.example` to `.env.local` and fill in URL, anon key, service role, and bootstrap values.
+4. Run `npm run bootstrap:superadmin` to create the first superadmin.
+5. Run `npm run dev` and sign in in the browser.
+
+Details below.
+
+---
+
+## 1. Clone and install
+
+```bash
+git clone <your-repo-url>
+cd payments-app
+npm install
+```
+
+---
+
+## 2. Supabase project and database
+
+1. Create a new project in the [Supabase Dashboard](https://supabase.com/dashboard) (or use an empty `public` schema dedicated to this app).
+2. Open **SQL Editor**, paste the contents of **`supabase/setup_database.sql`**, and run the whole script once.
+
+The script creates everything listed under **Database tables** below, plus:
+
+- function `is_superadmin()` and **RLS policies** (users see their own rows; superadmin sees all)
+- trigger after sign-up: insert into `profiles` with role `user`
+- guard on `profiles.role` updates (only superadmin or `service_role`)
+- seed rows for `payment_intervals` (`monthly`, `quartely`, `annually`) and `payment_types`
+
+> **Note:** The script targets a **new** project. Running it on an existing schema may fail or conflict.
+
+### Authentication
+
+In Supabase: **Authentication → Providers** enable **Email**. For local dev you may disable mandatory email confirmation (per your security policy).
+
+---
+
+## 3. Environment variables
+
+**Never commit** secrets. Only the `*.example` files belong in git.
+
+| File | Purpose |
+|------|---------|
+| `.env.local.example` | Local dev — full template including superadmin bootstrap |
+| `.env.development.example` | Optional separate dev Supabase project |
+| `.env.production.example` | Production `VITE_*` + notes for one-off bootstrap in CI |
+
+Copy the template and fill values from **Supabase → Project Settings → API**:
+
+```bash
+cp .env.local.example .env.local
+```
+
+### Frontend (`npm run dev` / `npm run build`)
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` — public anon key (embedded in the browser bundle; expected for Supabase)
+
+### Superadmin bootstrap only (`npm run bootstrap:superadmin`)
+
+- `SUPABASE_SERVICE_ROLE_KEY` — **never** put this in `VITE_*` or client code
+- `BOOTSTRAP_SUPERADMIN_EMAIL`
+- `BOOTSTRAP_SUPERADMIN_PASSWORD`
+- `BOOTSTRAP_SUPERADMIN_FULL_NAME` (optional)
+
+The script loads `.env.local` first, then `.env`.
+
+---
+
+## 4. First superadmin
+
+After schema setup and `.env.local` are ready:
+
+```bash
+npm run bootstrap:superadmin
+```
+
+The script:
+
+1. Creates the user in **Auth** (or reuses an existing account with the same email).
+2. Upserts `profiles` with `role = 'superadmin'`.
+
+Then sign in in the app with that email and password.
+
+---
+
+## 5. Dev server and build
+
+```bash
+npm run dev
+```
+
+Vite prints the URL (usually `http://localhost:5173`).
+
+```bash
+npm run build
+```
+
+Output: `dist/` (ignored by git).
+
+```bash
+npm run preview
+```
+
+Preview the production build locally.
+
+---
+
+## 6. Git
+
+`.gitignore` covers `node_modules/`, `dist/`, `.env*` (except `*.example`), logs, and common IDE/OS files.
+
+Set your name and email for commits (globally or for this repo only):
+
+```bash
+git config user.name "Your Name"
+git config user.email "you@example.com"
+```
+
+---
+
+## 7. Database tables
+
+Use this list to compare with **Table Editor** or `information_schema` in your Supabase project.
+
+Supabase also manages **`auth.users`** (and related auth schema tables). This app links to it via foreign keys; you do not create `auth.users` manually.
+
+### `public.profiles`
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | `uuid` | PK, FK → `auth.users(id)` ON DELETE CASCADE |
+| `full_name` | `text` | nullable |
+| `email` | `text` | nullable |
+| `role` | `text` | NOT NULL, default `'user'`, CHECK: `user` \| `superadmin` |
+
+### `public.payment_types`
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | `uuid` | PK, default `gen_random_uuid()` |
+| `slug` | `text` | NOT NULL, UNIQUE |
+| `label` | `text` | NOT NULL |
+| `sort_order` | `integer` | NOT NULL, default `0` |
+
+### `public.payment_intervals`
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | `uuid` | PK, default `gen_random_uuid()` |
+| `slug` | `text` | NOT NULL, UNIQUE |
+| `label` | `text` | NOT NULL |
+
+### `public.clients`
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | `uuid` | PK, default `gen_random_uuid()` |
+| `company_name` | `text` | NOT NULL |
+| `user_id` | `uuid` | NOT NULL, FK → `auth.users(id)` ON DELETE CASCADE |
+
+### `public.payments`
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | `uuid` | PK, default `gen_random_uuid()` |
+| `amount` | `numeric(14,2)` | NOT NULL, CHECK `> 0` |
+| `description` | `text` | nullable |
+| `is_active` | `boolean` | NOT NULL, default `true` |
+| `valid_from` | `date` | NOT NULL |
+| `type_id` | `uuid` | NOT NULL, FK → `payment_types(id)` ON DELETE RESTRICT |
+| `interval_id` | `uuid` | NOT NULL, FK → `payment_intervals(id)` ON DELETE RESTRICT |
+| `client_id` | `uuid` | NOT NULL, FK → `clients(id)` ON DELETE CASCADE |
+| `user_id` | `uuid` | NOT NULL, FK → `auth.users(id)` ON DELETE CASCADE |
+
+### `public.billings`
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | `uuid` | PK, default `gen_random_uuid()` |
+| `client_id` | `uuid` | NOT NULL, FK → `clients(id)` ON DELETE CASCADE |
+| `user_id` | `uuid` | NOT NULL, FK → `auth.users(id)` ON DELETE CASCADE |
+| `title` | `text` | nullable |
+| `billing_date` | `date` | NOT NULL |
+| `status` | `text` | NOT NULL, default `'planned'`; allowed: `planned`, `invoiced`, `paid` |
+| `created_at` | `timestamptz` | NOT NULL, default `now()` |
+
+### `public.billing_items`
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | `uuid` | PK, default `gen_random_uuid()` |
+| `billing_id` | `uuid` | NOT NULL, FK → `billings(id)` ON DELETE CASCADE |
+| `payment_id` | `uuid` | NOT NULL, FK → `payments(id)` ON DELETE CASCADE |
+| `amount_at_time` | `numeric(14,2)` | NOT NULL, CHECK `>= 0` |
+
+Unique constraint: `(billing_id, payment_id)`.
+
+### Database functions and triggers (not tables)
+
+- **`public.is_superadmin()`** — used by RLS policies.
+- **`public.handle_new_user()`** — trigger on `auth.users` INSERT → ensures a `profiles` row.
+- **`public.profiles_enforce_role_change()`** — trigger on `profiles` UPDATE → restricts `role` changes.
+
+---
+
+## 8. Repository layout
+
+- `src/` — React app, routes, Supabase client, i18n
+- `supabase/setup_database.sql` — full schema for a new install
+- `scripts/bootstrap-superadmin.mjs` — first superadmin from env vars
+
+---
+
+## License
+
+Project is `private` in `package.json`; add a license file if you need one.

@@ -1,0 +1,119 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from '@/supabaseClient'
+import type { AuthUser, Role } from './types'
+
+type AuthContextValue = {
+  user: AuthUser | null
+  loading: boolean
+  isAuthenticated: boolean
+  hasRole: (role: Role) => boolean
+  signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>
+  signUpWithPassword: (
+    email: string,
+    password: string,
+    fullName?: string,
+  ) => Promise<{ error: string | null }>
+  signOut: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  async function hydrateFromSession(session: Session | null) {
+    if (!session?.user) {
+      setUser(null)
+      setLoading(false)
+      return
+    }
+
+    const authUser = session.user
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('full_name, role, email')
+      .eq('id', authUser.id)
+      .maybeSingle()
+
+    const role = profile?.role === 'superadmin' ? 'superadmin' : 'user'
+    const name =
+      profile?.full_name?.trim() ||
+      authUser.user_metadata?.full_name ||
+      authUser.email?.split('@')[0] ||
+      'User'
+
+    setUser({
+      id: authUser.id,
+      email: authUser.email ?? profile?.email ?? '',
+      name,
+      role,
+    })
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    void (async () => {
+      const { data } = await supabase.auth.getSession()
+      await hydrateFromSession(data.session)
+    })()
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      void hydrateFromSession(session)
+    })
+
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
+  const value = useMemo<AuthContextValue>(() => {
+    return {
+      user,
+      loading,
+      isAuthenticated: user !== null,
+      hasRole: (role: Role) => user?.role === role,
+      signInWithPassword: async (email, password) => {
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        return { error: error?.message ?? null }
+      },
+      signUpWithPassword: async (email, password, fullName) => {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName ?? '',
+            },
+          },
+        })
+
+        if (error) return { error: error.message }
+
+        const userId = data.user?.id
+        if (!userId) return { error: 'Sign up failed: missing user id.' }
+
+        const { error: profileError } = await supabase.from('profiles').upsert({
+          id: userId,
+          full_name: fullName?.trim() || email.split('@')[0],
+          email: data.user?.email ?? email,
+          role: 'user',
+        })
+
+        return { error: profileError?.message ?? null }
+      },
+      signOut: async () => {
+        await supabase.auth.signOut()
+        setUser(null)
+      },
+    }
+  }, [user, loading])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
+  return ctx
+}
+

@@ -1,0 +1,12 @@
+@import 'material-symbols/index.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Small global polish without extra libs */
+html,
+body {
+  height: 100%;
+}
+
