@@ -68,6 +68,7 @@ CREATE TABLE public.payments (
   valid_from date NOT NULL,
   type_id uuid NOT NULL REFERENCES public.payment_types (id) ON DELETE RESTRICT,
   interval_id uuid NOT NULL REFERENCES public.payment_intervals (id) ON DELETE RESTRICT,
+  amount_interval_id uuid NOT NULL REFERENCES public.payment_intervals (id) ON DELETE RESTRICT,
   client_id uuid NOT NULL REFERENCES public.clients (id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE
 );

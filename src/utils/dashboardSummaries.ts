@@ -17,9 +17,14 @@ const PERIOD_BY_INTERVAL: Record<IntervalSlug, PeriodKey> = {
 }
 
 export type PaymentForSummary = {
-  amount: number
+  amount?: number
+  billing_amount?: number
   interval_slug?: string
   client_id?: string
+}
+
+function paymentBillingAmount(p: PaymentForSummary): number {
+  return Number(p.billing_amount ?? p.amount ?? 0)
 }
 
 export function sumActivePaymentsByInterval(payments: PaymentForSummary[]): Record<PeriodKey, number> {
@@ -28,14 +33,14 @@ export function sumActivePaymentsByInterval(payments: PaymentForSummary[]): Reco
     const slug = INTERVAL_BY_PERIOD[period]
     for (const p of payments) {
       if (p.interval_slug !== slug) continue
-      result[period] += Number(p.amount ?? 0)
+      result[period] += paymentBillingAmount(p)
     }
   }
   return result
 }
 
 export function sumActivePaymentsTotal(payments: PaymentForSummary[]): number {
-  return payments.reduce((sum, p) => sum + Number(p.amount ?? 0), 0)
+  return payments.reduce((sum, p) => sum + paymentBillingAmount(p), 0)
 }
 
 export function countActivePaymentClients(payments: PaymentForSummary[]): number {

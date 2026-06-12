@@ -194,7 +194,7 @@ export function ClientsPage() {
                                 <td className="px-4 py-2 text-slate-300">
                                   {translatePaymentIntervalLabel(p.interval_slug, p.interval_label ?? '', t)}
                                 </td>
-                                <td className="px-4 py-2 text-slate-300">{czk.format(p.amount)}</td>
+                                <td className="px-4 py-2 text-slate-300">{czk.format(p.billing_amount)}</td>
                               </tr>
                             ))}
                           </tbody>

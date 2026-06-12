@@ -107,6 +107,7 @@ export type Database = {
           valid_from: string
           type_id: string
           interval_id: string
+          amount_interval_id: string
           client_id: string
           billing_id: string | null
           user_id: string
@@ -119,6 +120,7 @@ export type Database = {
           valid_from: string
           type_id: string
           interval_id: string
+          amount_interval_id: string
           client_id: string
           billing_id?: string | null
           user_id: string
@@ -131,6 +133,7 @@ export type Database = {
           valid_from?: string
           type_id?: string
           interval_id?: string
+          amount_interval_id?: string
           client_id?: string
           billing_id?: string | null
           user_id?: string

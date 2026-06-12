@@ -4,6 +4,7 @@ import { Modal } from '@/ui/components/Modal'
 import { localeForIntl } from '@/i18n/locale'
 import { supabase } from '@/supabaseClient'
 import type { PaymentRow } from '@/hooks/usePayments'
+import { billingLineBreakdown } from '@/utils/paymentAmount'
 
 type BillingItemEdit = {
   id: string
@@ -107,7 +108,7 @@ export function BillingDetailModal({ isOpen, onClose, billingId, availablePaymen
       {
         id: `new:${paymentId}`,
         payment_id: paymentId,
-        amount_at_time: Number(p.amount ?? 0),
+        amount_at_time: Number(p.billing_amount ?? 0),
         description: p.description || t('dashboard.noDescription'),
       },
     ])
@@ -210,26 +211,42 @@ export function BillingDetailModal({ isOpen, onClose, billingId, availablePaymen
           <div className="space-y-2 rounded-xl bg-slate-800/30 p-3 ring-1 ring-slate-700/80">
             <div className="text-sm font-medium text-slate-300">{t('billingDetail.itemsTitle')}</div>
             {items.length === 0 && <div className="text-sm text-slate-400">{t('billingDetail.itemsEmpty')}</div>}
-            {items.map((it) => (
-              <div key={it.id} className="flex items-center gap-2">
-                <div className="min-w-0 flex-1 truncate text-sm text-slate-200">{it.description}</div>
-                <input
-                  type="text"
-                  value={String(it.amount_at_time)}
-                  onChange={(e) => updateItemAmount(it.id, e.target.value)}
-                  disabled={!isPlanned}
-                  className="w-28 rounded-lg border-0 bg-slate-900/70 px-2 py-1 text-sm text-slate-100 ring-1 ring-slate-700"
-                />
-                <button
-                  type="button"
-                  onClick={() => removeItem(it.id, it.payment_id)}
-                  disabled={!isPlanned}
-                  className="rounded-lg px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/10"
-                >
-                  {t('common.remove')}
-                </button>
+            {items.map((it) => {
+              const payment = availablePayments.find((p) => p.id === it.payment_id)
+              const breakdown = payment
+                ? billingLineBreakdown(payment.amount, payment.amount_interval_slug, payment.interval_slug)
+                : null
+              return (
+              <div key={it.id} className="space-y-1 rounded-lg bg-slate-900/40 px-2 py-2">
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1 truncate text-sm text-slate-200">{it.description}</div>
+                  <input
+                    type="text"
+                    value={String(it.amount_at_time)}
+                    onChange={(e) => updateItemAmount(it.id, e.target.value)}
+                    disabled={!isPlanned}
+                    className="w-28 rounded-lg border-0 bg-slate-900/70 px-2 py-1 text-sm text-slate-100 ring-1 ring-slate-700"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeItem(it.id, it.payment_id)}
+                    disabled={!isPlanned}
+                    className="rounded-lg px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/10"
+                  >
+                    {t('common.remove')}
+                  </button>
+                </div>
+                {breakdown && breakdown.count > 1 && (
+                  <div className="space-y-0.5 pl-2">
+                    {Array.from({ length: breakdown.count }, (_, index) => (
+                      <div key={index} className="text-xs text-slate-500">
+                        {t('billingDetail.lineUnit', { index: index + 1, amount: czk.format(breakdown.unitAmount) })}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            ))}
+            )})}
           </div>
 
           <div>
@@ -246,7 +263,7 @@ export function BillingDetailModal({ isOpen, onClose, billingId, availablePaymen
               <option value="">{t('common.selectPayment')}</option>
               {availableForAdd.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {(p.description || t('dashboard.noDescription')) + ' - ' + czk.format(p.amount)}
+                  {(p.description || t('dashboard.noDescription')) + ' - ' + czk.format(p.billing_amount)}
                 </option>
               ))}
             </select>

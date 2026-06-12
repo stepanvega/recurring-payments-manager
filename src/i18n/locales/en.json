@@ -76,19 +76,8 @@
     "activeRecurringPayments": "Active recurring payments",
     "invoicedBillings": "Invoiced billings",
     "paidBillings": "Paid billings",
-    "loading": "Loading dashboard…",
-    "forgottenTitle": "Missed billings",
-    "forgottenDesc": "Monthly payments missing billings for past months (next date is before the current month).",
-    "forgottenEmpty": "No missed monthly billings.",
-    "monthlyTitle": "Due this month",
-    "monthlyDesc": "Active monthly billing payments due for invoicing in the current month.",
-    "monthlyEmpty": "Nothing to invoice for monthly payments this month.",
-    "quarterlyTitle": "Due this quarter",
-    "quarterlyDesc": "Active quarterly billing payments due for invoicing in the current calendar quarter.",
-    "quarterlyEmpty": "Nothing to invoice for quarterly payments this quarter.",
-    "invoice": "Create billing",
-    "clientFallback": "Client",
-    "noDescription": "No description"
+    "noDescription": "No description",
+    "loading": "Loading dashboard…"
   },
   "paymentsPage": {
     "title": "Payments",
@@ -110,12 +99,12 @@
     "colInterval": "Billing interval",
     "colValidFrom": "Valid from",
     "colNextDue": "Next due date",
-    "colAmount": "Amount",
+    "colAmount": "Billing amount",
     "colActive": "Active",
     "colDescription": "Description",
     "primaryInterval": "Billing interval",
     "metaType": "Type",
-    "metaAmount": "Amount",
+    "metaAmount": "Billing amount",
     "metaValidFrom": "Valid from",
     "metaNextDue": "Next due",
     "metaActive": "Active"
@@ -156,7 +145,8 @@
     "itemsPlannedNote": "Line items can only be edited in Planned status.",
     "addPayment": "Add another active payment",
     "saveChanges": "Save changes",
-    "totalFormatted": "Total: {{amount}}"
+    "totalFormatted": "Total: {{amount}}",
+    "lineUnit": "Line {{index}}: {{amount}}"
   },
   "createBilling": {
     "title": "Create billing",
@@ -167,8 +157,6 @@
     "selectClientFirst": "Select a client first.",
     "noActivePayments": "This client has no active payments.",
     "paymentsTitle": "Client active payments",
-    "selectAllSuggested": "Select all suggested",
-    "recommended": "Suggested",
     "typeFallback": "Type",
     "intervalFallback": "Billing interval",
     "create": "Create",
@@ -176,7 +164,8 @@
     "errorSelectDate": "Select a billing date.",
     "errorSelectPayment": "Select at least one payment.",
     "createFailed": "Could not create billing.",
-    "totalFormatted": "Total: {{amount}}"
+    "totalFormatted": "Total: {{amount}}",
+    "amountBreakdown": "{{count}} × {{unit}} = {{total}}"
   },
   "clientsPage": {
     "title": "Clients",
@@ -196,25 +185,26 @@
     "colDescription": "Description",
     "colType": "Type",
     "colInterval": "Billing interval",
-    "colAmount": "Amount"
+    "colAmount": "Billing amount"
   },
   "addPaymentModal": {
     "title": "Add payment",
     "amountCzk": "Amount (CZK)",
+    "amountInterval": "Amount interval",
     "description": "Description",
     "descriptionPlaceholder": "Hosting, licenses…",
     "active": "Active",
     "validFrom": "Valid from",
     "paymentType": "Payment type",
-    "billingInterval": "Billing interval (how often)",
+    "billingInterval": "Billing interval (how often the client is billed)",
     "client": "Client",
     "errorAmount": "Enter a valid amount.",
-    "errorFields": "Fill in type, interval, client, and valid from."
+    "errorFields": "Fill in type, interval, amount interval, client, and valid from."
   },
   "editPaymentModal": {
     "title": "Edit payment",
     "errorAmount": "Enter a valid amount.",
-    "errorFields": "Fill in type, interval, and valid from."
+    "errorFields": "Fill in type, interval, amount interval, and valid from."
   },
   "addClientModal": {
     "title": "Add client",
