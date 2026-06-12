@@ -1,15 +1,14 @@
 import React, { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/state/auth/AuthContext'
 import { localeForIntl } from '@/i18n/locale'
 import { useClients } from '@/hooks/useClients'
 import { usePayments } from '@/hooks/usePayments'
-import { usePaymentTypes } from '@/hooks/usePaymentTypes'
-import { usePaymentIntervals } from '@/hooks/usePaymentIntervals'
-import { AddPaymentModal } from '@/ui/components/AddPaymentModal'
-import { EditPaymentModal } from '@/ui/components/EditPaymentModal'
 import { supabase } from '@/supabaseClient'
 import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
+import { PageTitleWithCount } from '@/ui/components/PageTitleWithCount'
+import { SelectField } from '@/ui/components/SelectField'
 
 function CreditCardIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -32,36 +31,45 @@ function CreditCardIcon(props: React.SVGProps<SVGSVGElement>) {
 
 export function OverviewPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
   const { clients } = useClients(userId, isSuperadmin)
   const { payments, loading, error, refetch } = usePayments(userId, isSuperadmin)
-  const { options: paymentTypes } = usePaymentTypes()
-  const { options: paymentIntervals } = usePaymentIntervals()
-  const [addPaymentOpen, setAddPaymentOpen] = useState(false)
-  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null)
   const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null)
 
   const locale = localeForIntl(i18n.language)
   const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
 
-  const [search, setSearch] = useState('')
   const [clientFilter, setClientFilter] = useState('all')
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all')
 
-  const editingPayment = payments.find((p) => p.id === editingPaymentId) ?? null
   const filteredPayments = useMemo(() => {
-    const q = search.trim().toLowerCase()
     return payments.filter((p) => {
       if (clientFilter !== 'all' && p.client_id !== clientFilter) return false
       if (activeFilter === 'active' && !p.is_active) return false
       if (activeFilter === 'inactive' && p.is_active) return false
-      if (!q) return true
-      const haystack = `${p.client_name ?? ''} ${p.type_label ?? ''} ${p.interval_label ?? ''} ${p.description ?? ''}`.toLowerCase()
-      return haystack.includes(q)
+      return true
     })
-  }, [payments, clientFilter, activeFilter, search])
+  }, [payments, clientFilter, activeFilter])
+
+  const clientFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: t('paymentsPage.allClients') },
+      ...clients.map((c) => ({ value: c.id, label: c.company_name })),
+    ],
+    [clients, t],
+  )
+
+  const activeFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: t('paymentsPage.allStatuses') },
+      { value: 'active', label: t('paymentsPage.activeOnly') },
+      { value: 'inactive', label: t('paymentsPage.inactiveOnly') },
+    ],
+    [t],
+  )
 
   const handleDeletePayment = async (paymentId: string) => {
     const ok = window.confirm(t('paymentsPage.deleteConfirm'))
@@ -87,23 +95,18 @@ export function OverviewPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-slate-100">{t('paymentsPage.title')}</h1>
+          <PageTitleWithCount title={t('paymentsPage.title')} count={payments.length} />
           <p className="mt-1 text-sm text-slate-400">
             {isSuperadmin ? t('paymentsPage.subtitleSuperadmin') : t('paymentsPage.subtitleUser')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAddPaymentOpen(true)}
-            className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors"
-          >
-            {t('paymentsPage.addNewPayment')}
-          </button>
-          <span className="rounded-xl bg-slate-900/40 px-3 py-2 text-xs font-semibold text-slate-200 ring-1 ring-slate-800/70">
-            {t('paymentsPage.totalCount', { count: payments.length })}
-          </span>
-        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/payments/new')}
+          className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors"
+        >
+          {t('paymentsPage.addNewPayment')}
+        </button>
       </header>
 
       {loading && (
@@ -126,7 +129,7 @@ export function OverviewPage() {
           <p className="text-sm text-slate-400">{t('paymentsPage.empty')}</p>
           <button
             type="button"
-            onClick={() => setAddPaymentOpen(true)}
+            onClick={() => navigate('/payments/new')}
             className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors"
           >
             {t('paymentsPage.addNewPayment')}
@@ -136,34 +139,19 @@ export function OverviewPage() {
 
       {!loading && !error && payments.length > 0 && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('paymentsPage.searchPlaceholder')}
-              className="rounded-xl border-0 bg-slate-800/50 px-3 py-2 text-sm text-slate-100 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
-            />
-            <select
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <SelectField
               value={clientFilter}
-              onChange={(e) => setClientFilter(e.target.value)}
-              className="rounded-xl border-0 bg-slate-800/50 px-3 py-2 text-sm text-slate-100 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
-            >
-              <option value="all">{t('paymentsPage.allClients')}</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.company_name}
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={setClientFilter}
+              options={clientFilterOptions}
+              compact
+            />
+            <SelectField
               value={activeFilter}
-              onChange={(e) => setActiveFilter(e.target.value as 'all' | 'active' | 'inactive')}
-              className="rounded-xl border-0 bg-slate-800/50 px-3 py-2 text-sm text-slate-100 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
-            >
-              <option value="all">{t('paymentsPage.allStatuses')}</option>
-              <option value="active">{t('paymentsPage.activeOnly')}</option>
-              <option value="inactive">{t('paymentsPage.inactiveOnly')}</option>
-            </select>
+              onChange={(next) => setActiveFilter(next as 'all' | 'active' | 'inactive')}
+              options={activeFilterOptions}
+              compact
+            />
           </div>
 
           <div className="space-y-3">
@@ -231,7 +219,7 @@ export function OverviewPage() {
                   <div className="flex shrink-0 flex-row justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => setEditingPaymentId(row.id)}
+                      onClick={() => navigate(`/payments/${row.id}/edit`)}
                       className="rounded-xl border border-slate-600 bg-slate-900/40 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800/60 sm:min-w-[5.5rem]"
                     >
                       {t('common.edit')}
@@ -257,29 +245,6 @@ export function OverviewPage() {
           </div>
         </div>
       )}
-
-      <AddPaymentModal
-        isOpen={addPaymentOpen}
-        onClose={() => setAddPaymentOpen(false)}
-        userId={userId}
-        clients={clients}
-        paymentTypes={paymentTypes}
-        paymentIntervals={paymentIntervals}
-        onSuccess={refetch}
-      />
-      <EditPaymentModal
-        isOpen={editingPaymentId !== null}
-        onClose={() => setEditingPaymentId(null)}
-        payment={editingPayment}
-        userId={userId}
-        isSuperadmin={isSuperadmin}
-        paymentTypes={paymentTypes}
-        paymentIntervals={paymentIntervals}
-        onSuccess={() => {
-          setEditingPaymentId(null)
-          refetch()
-        }}
-      />
     </div>
   )
 }

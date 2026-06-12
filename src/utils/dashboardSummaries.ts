@@ -54,6 +54,8 @@ export function countActivePaymentClients(payments: PaymentForSummary[]): number
 export type BillingForSummary = {
   id: string
   status: BillingStatus
+  billing_date?: string
+  total_amount?: number
 }
 
 export type BillingItemForSummary = {
@@ -87,4 +89,21 @@ export function sumBillingsByStatusAndInterval(
     }
   }
   return result
+}
+
+export function sumBillingsTotalByStatus(
+  billings: BillingForSummary[],
+  status: BillingStatus,
+  options?: { calendarYear?: number },
+): number {
+  let total = 0
+  for (const billing of billings) {
+    if (billing.status !== status) continue
+    if (options?.calendarYear !== undefined) {
+      const year = billing.billing_date ? new Date(billing.billing_date.slice(0, 10)).getFullYear() : null
+      if (year !== options.calendarYear) continue
+    }
+    total += Number(billing.total_amount ?? 0)
+  }
+  return total
 }

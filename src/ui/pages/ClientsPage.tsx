@@ -7,6 +7,7 @@ import { usePayments } from '@/hooks/usePayments'
 import { AddClientModal } from '@/ui/components/AddClientModal'
 import { supabase } from '@/supabaseClient'
 import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
+import { PageTitleWithCount } from '@/ui/components/PageTitleWithCount'
 
 function ChevronDown(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -77,7 +78,7 @@ export function ClientsPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-slate-100">{t('clientsPage.title')}</h1>
+          <PageTitleWithCount title={t('clientsPage.title')} count={clients.length} />
           <p className="mt-1 text-sm text-slate-400">
             {isSuperadmin ? t('clientsPage.subtitleSuperadmin') : t('clientsPage.subtitleUser')}
           </p>
