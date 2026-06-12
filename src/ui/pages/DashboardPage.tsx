@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
@@ -11,18 +12,30 @@ import {
   sumActivePaymentsByInterval,
   sumActivePaymentsTotal,
   sumBillingsByStatusAndInterval,
+  sumBillingsTotalByStatus,
   type PeriodKey,
 } from '@/utils/dashboardSummaries'
+
+function DashboardSectionHeading({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <h2 className="shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</h2>
+      <div className="h-px flex-1 bg-slate-800/80" />
+    </div>
+  )
+}
 
 function StatusSummaryCard({
   title,
   iconName,
   rows,
+  footerRows,
   formatAmount,
 }: {
   title: string
   iconName: string
   rows: { label: string; amount: number }[]
+  footerRows?: { label: string; amount: number }[]
   formatAmount: (amount: number) => string
 }) {
   return (
@@ -39,6 +52,40 @@ function StatusSummaryCard({
               </div>
             ))}
           </dl>
+          {footerRows && footerRows.length > 0 && (
+            <dl className="mt-3 space-y-2 border-t border-slate-800/70 pt-3">
+              {footerRows.map((row) => (
+                <div key={row.label} className="flex items-baseline justify-between gap-3">
+                  <dt className="text-xs font-medium text-slate-400">{row.label}</dt>
+                  <dd className="text-sm font-semibold text-slate-100">{formatAmount(row.amount)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function IntervalAmountCard({
+  title,
+  iconName,
+  amount,
+  formatAmount,
+}: {
+  title: string
+  iconName: string
+  amount: number
+  formatAmount: (amount: number) => string
+}) {
+  return (
+    <div className="rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
+      <div className="flex items-start gap-3">
+        <Icon name={iconName} size={28} className="shrink-0 text-slate-400" />
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</div>
+          <p className="mt-3 text-xl font-semibold tabular-nums text-slate-100">{formatAmount(amount)}</p>
         </div>
       </div>
     </div>
@@ -50,7 +97,8 @@ export function DashboardPage() {
   const { user } = useAuth()
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
-  const { payments, loading: loadingPayments, error: paymentsError } = usePayments(userId, isSuperadmin, { onlyActive: true })
+  const { payments: allPayments, loading: loadingPayments, error: paymentsError } = usePayments(userId, isSuperadmin)
+  const payments = useMemo(() => allPayments.filter((p) => p.is_active), [allPayments])
   const { billings, billingItems, loading: loadingBillings, error: billingsError } = useBillings(userId, isSuperadmin)
   const { clients, loading: loadingClients, error: clientsError } = useClients(userId, isSuperadmin)
 
@@ -68,9 +116,14 @@ export function DashboardPage() {
   }, [payments])
 
   const heroTotal = useMemo(() => sumActivePaymentsTotal(payments), [payments])
+  const heroMonthlyAverage = heroTotal / 12
   const activeCustomerCount = useMemo(() => countActivePaymentClients(payments), [payments])
   const totalCustomerCount = clients.length
   const activeByInterval = useMemo(() => sumActivePaymentsByInterval(payments), [payments])
+  const plannedByInterval = useMemo(
+    () => sumBillingsByStatusAndInterval(billings, billingItems, paymentIntervalMap, 'planned'),
+    [billings, billingItems, paymentIntervalMap],
+  )
   const invoicedByInterval = useMemo(
     () => sumBillingsByStatusAndInterval(billings, billingItems, paymentIntervalMap, 'invoiced'),
     [billings, billingItems, paymentIntervalMap],
@@ -89,6 +142,30 @@ export function DashboardPage() {
   const rowsFromIntervalTotals = (totals: Record<PeriodKey, number>) =>
     periodOrder.map((key) => ({ label: intervalLabels[key], amount: totals[key] }))
 
+  const currentYear = new Date().getFullYear()
+  const billingFooterRows = (status: 'planned' | 'invoiced' | 'paid') => [
+    {
+      label: t('dashboard.billingTotalThisYear'),
+      amount: sumBillingsTotalByStatus(billings, status, { calendarYear: currentYear }),
+    },
+    {
+      label: t('dashboard.billingTotalAllTime'),
+      amount: sumBillingsTotalByStatus(billings, status),
+    },
+  ]
+
+  const heroLoading = loadingClients || loadingPayments
+  const heroPhase = heroLoading
+    ? 'loading'
+    : clients.length === 0
+      ? 'noClients'
+      : allPayments.length === 0
+        ? 'noTemplates'
+        : 'ready'
+
+  const heroButtonClass =
+    'inline-flex rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors'
+
   if (!userId) return null
 
   return (
@@ -99,39 +176,103 @@ export function DashboardPage() {
       </header>
 
       <section className="rounded-2xl border border-slate-800/80 bg-slate-900/25 px-6 py-8 text-center ring-1 ring-slate-800/60">
-        <div className="mx-auto flex max-w-xl flex-col items-center gap-3">
-          <Icon name="account_balance_wallet" size={36} className="text-slate-400" />
-          <div className="space-y-1 text-sm leading-relaxed text-slate-200 sm:text-base">
-            <p>{t('dashboard.heroRecurringTotal', { amount: formatAmount(heroTotal) })}</p>
-            <p>
-              {t('dashboard.heroCustomerCount', {
-                activeCount: activeCustomerCount,
-                totalCount: totalCustomerCount,
-              })}
-            </p>
-          </div>
+        <div className="mx-auto flex max-w-xl flex-col items-center gap-4">
+          {heroPhase === 'loading' && (
+            <>
+              <Icon name="account_balance_wallet" size={36} className="text-slate-400" />
+              <p className="text-sm text-slate-400">{t('dashboard.loading')}</p>
+            </>
+          )}
+          {heroPhase === 'noClients' && (
+            <>
+              <Icon name="person_add" size={36} className="text-slate-400" />
+              <p className="text-sm leading-relaxed text-slate-200 sm:text-base">{t('dashboard.heroNoClients')}</p>
+              <Link to="/clients" className={heroButtonClass}>
+                {t('dashboard.heroAddClient')}
+              </Link>
+            </>
+          )}
+          {heroPhase === 'noTemplates' && (
+            <>
+              <Icon name="payments" size={36} className="text-slate-400" />
+              <p className="text-sm leading-relaxed text-slate-200 sm:text-base">
+                {t('dashboard.heroHasClientsNoTemplates', { count: clients.length })}
+              </p>
+              <Link to="/payments/new" className={heroButtonClass}>
+                {t('dashboard.heroCreatePaymentTemplate')}
+              </Link>
+            </>
+          )}
+          {heroPhase === 'ready' && (
+            <>
+              <Icon name="account_balance_wallet" size={36} className="text-slate-400" />
+              <div className="space-y-1 text-sm leading-relaxed text-slate-200 sm:text-base">
+                <p>{t('dashboard.heroRecurringTotal', { amount: formatAmount(heroTotal) })}</p>
+                <p>{t('dashboard.heroMonthlyAverage', { amount: formatAmount(heroMonthlyAverage) })}</p>
+                <p>
+                  {t('dashboard.heroCustomerCount', {
+                    activeCount: activeCustomerCount,
+                    totalCount: totalCustomerCount,
+                  })}
+                </p>
+              </div>
+              <Link to="/billings/new" className={heroButtonClass}>
+                {t('dashboard.heroCreateBilling')}
+              </Link>
+            </>
+          )}
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <StatusSummaryCard
-          title={t('dashboard.activeRecurringPayments')}
-          iconName="payments"
-          rows={rowsFromIntervalTotals(activeByInterval)}
-          formatAmount={formatAmount}
-        />
-        <StatusSummaryCard
-          title={t('dashboard.invoicedBillings')}
-          iconName="description"
-          rows={rowsFromIntervalTotals(invoicedByInterval)}
-          formatAmount={formatAmount}
-        />
-        <StatusSummaryCard
-          title={t('dashboard.paidBillings')}
-          iconName="check_circle"
-          rows={rowsFromIntervalTotals(paidByInterval)}
-          formatAmount={formatAmount}
-        />
+      <section className="space-y-3">
+        <DashboardSectionHeading label={t('dashboard.sectionRecurringPayments')} />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <IntervalAmountCard
+            title={t('paymentInterval.monthly')}
+            iconName="payments"
+            amount={activeByInterval.month}
+            formatAmount={formatAmount}
+          />
+          <IntervalAmountCard
+            title={t('paymentInterval.quartely')}
+            iconName="payments"
+            amount={activeByInterval.quarter}
+            formatAmount={formatAmount}
+          />
+          <IntervalAmountCard
+            title={t('paymentInterval.annually')}
+            iconName="payments"
+            amount={activeByInterval.year}
+            formatAmount={formatAmount}
+          />
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <DashboardSectionHeading label={t('dashboard.sectionBillings')} />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <StatusSummaryCard
+            title={t('dashboard.plannedBillings')}
+            iconName="schedule"
+            rows={rowsFromIntervalTotals(plannedByInterval)}
+            footerRows={billingFooterRows('planned')}
+            formatAmount={formatAmount}
+          />
+          <StatusSummaryCard
+            title={t('dashboard.invoicedBillings')}
+            iconName="description"
+            rows={rowsFromIntervalTotals(invoicedByInterval)}
+            footerRows={billingFooterRows('invoiced')}
+            formatAmount={formatAmount}
+          />
+          <StatusSummaryCard
+            title={t('dashboard.paidBillings')}
+            iconName="check_circle"
+            rows={rowsFromIntervalTotals(paidByInterval)}
+            footerRows={billingFooterRows('paid')}
+            formatAmount={formatAmount}
+          />
+        </div>
       </section>
 
       {(loadingPayments || loadingBillings || loadingClients) && (

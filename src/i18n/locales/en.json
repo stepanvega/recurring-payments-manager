@@ -14,6 +14,7 @@
     "close": "Close",
     "owner": "Owner",
     "total": "Total",
+    "totalCount": "Total: {{count}}",
     "label": "Label",
     "slugAuto": "Slug (auto)",
     "selectType": "Select type",
@@ -55,7 +56,7 @@
     "dashboardDesc": "What to invoice now",
     "clients": "Clients",
     "clientsDesc": "Clients and their active payments",
-    "payments": "Payments",
+    "payments": "Payment templates",
     "paymentsDesc": "Payment templates",
     "billings": "Billings",
     "billingsDesc": "Create and review billings"
@@ -71,25 +72,34 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Billing overview and summaries by interval.",
-    "heroRecurringTotal": "The total value of recurring billings is {{amount}}.",
+    "heroRecurringTotal": "The total value of recurring billings is {{amount}} per year.",
+    "heroMonthlyAverage": "Monthly average: {{amount}}.",
     "heroCustomerCount": "{{activeCount}} of {{totalCount}} customers have active recurring payments.",
-    "activeRecurringPayments": "Active recurring payments",
+    "heroNoClients": "Get started by adding your first client.",
+    "heroAddClient": "Add client",
+    "heroHasClientsNoTemplates": "Great — you already have {{count}} clients. Now create your first payment template.",
+    "heroHasClientsNoTemplates_one": "Great — you already have {{count}} client. Now create your first payment template.",
+    "heroCreatePaymentTemplate": "Create new payment template",
+    "heroCreateBilling": "Create new billing",
+    "sectionBillings": "Billings",
+    "sectionRecurringPayments": "Recurring payments",
+    "plannedBillings": "Planned billings",
     "invoicedBillings": "Invoiced billings",
     "paidBillings": "Paid billings",
+    "billingTotalThisYear": "Total this year",
+    "billingTotalAllTime": "Total all time",
     "noDescription": "No description",
     "loading": "Loading dashboard…"
   },
   "paymentsPage": {
-    "title": "Payments",
+    "title": "Payment templates",
     "subtitleUser": "Your payment templates",
     "subtitleSuperadmin": "All payment templates from all users",
-    "addNewPayment": "Add new payment",
-    "totalCount": "Total: {{count}}",
+    "addNewPayment": "Add new payment template",
     "loading": "Loading…",
     "empty": "You have no payments yet.",
     "emptyFiltered": "No payments match the selected filters.",
     "deleteConfirm": "Are you sure you want to delete this payment?",
-    "searchPlaceholder": "Search client, type, interval, description…",
     "allClients": "All clients",
     "allStatuses": "All statuses",
     "activeOnly": "Active only",
@@ -108,6 +118,15 @@
     "metaValidFrom": "Valid from",
     "metaNextDue": "Next due",
     "metaActive": "Active"
+  },
+  "createPaymentPage": {
+    "title": "Create new payment",
+    "createPayment": "Create payment"
+  },
+  "editPaymentPage": {
+    "title": "Edit payment",
+    "saveChanges": "Save changes",
+    "notFound": "Payment not found."
   },
   "billingsPage": {
     "title": "Billings",
@@ -128,7 +147,25 @@
     "colOwner": "Owner",
     "noTitle": "Untitled",
     "plannedBadge": "Planned",
-    "emptyFiltered": "No billings match the selected filters."
+    "emptyFiltered": "No billings match the selected filters.",
+    "lineItems": "Line items",
+    "lineItemsCount": "{{count}} line items"
+  },
+  "createBillingPage": {
+    "title": "Create new billing",
+    "selectClientFirst": "Start by selecting a client",
+    "addNewItem": "Add new item",
+    "createBilling": "Create billing",
+    "itemsTitle": "Line items",
+    "itemsEmpty": "No items yet. Add your first item."
+  },
+  "editBillingPage": {
+    "title": "Edit billing",
+    "saveChanges": "Save changes"
+  },
+  "addBillingItemModal": {
+    "title": "Add line item",
+    "addItem": "Add item"
   },
   "billingStatus": {
     "planned": "Planned",
