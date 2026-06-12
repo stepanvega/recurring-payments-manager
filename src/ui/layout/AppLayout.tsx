@@ -4,6 +4,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import { useAuth } from '@/state/auth/AuthContext'
 import { HeaderToday } from '@/ui/components/HeaderToday'
+import { SurfaceGradient } from '@/ui/components/SurfaceGradient'
+import { useElasticNavOffset } from '@/ui/hooks/useElasticNavOffset'
 
 const NAV_ROUTES = [
   { to: '/dashboard', labelKey: 'nav.dashboard', descKey: 'nav.dashboardDesc', iconName: 'dashboard_customize' },
@@ -97,7 +99,7 @@ function AuthDropdown() {
   const buttonLabel = isAuthenticated ? user?.name : t('auth.signIn')
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative z-50">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -112,7 +114,7 @@ function AuthDropdown() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-80 rounded-2xl bg-slate-950 p-2 ring-1 ring-slate-800/70 shadow-xl"
+          className="absolute right-0 z-50 mt-2 w-80 rounded-2xl bg-slate-950 p-2 ring-1 ring-slate-800/70 shadow-xl"
         >
           {!isAuthenticated ? (
             <button
@@ -276,6 +278,7 @@ export function AppLayout() {
   const navigate = useNavigate()
   const [showDenied, setShowDenied] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const navElasticOffset = useElasticNavOffset()
 
   useEffect(() => {
     if (!(location.state as { accessDenied?: boolean } | null)?.accessDenied) return
@@ -313,7 +316,8 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-40 border-b border-slate-800/70 bg-slate-950/80 backdrop-blur">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+        <SurfaceGradient />
+        <div className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
           <div className="min-w-0 truncate text-sm font-semibold tracking-wide text-slate-200">{t('app.title')}</div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="hidden items-center gap-3 lg:flex">
@@ -333,7 +337,7 @@ export function AppLayout() {
           </div>
         </div>
         {showDenied && (
-          <div className="border-t border-slate-800/70 bg-rose-950/40 px-4 py-2 text-sm text-rose-200 sm:px-6">
+          <div className="relative border-t border-slate-800/70 bg-rose-950/40 px-4 py-2 text-sm text-rose-200 sm:px-6">
             {t('app.accessDenied')}
           </div>
         )}
@@ -342,8 +346,12 @@ export function AppLayout() {
       <AppMobileMenu open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
       <div className="flex">
-        <aside className="hidden w-64 shrink-0 border-r border-slate-800/60 px-4 py-6 lg:block">
-          <nav className="space-y-2">
+        <aside className="relative hidden overflow-hidden border-r border-slate-800/60 lg:sticky lg:top-14 lg:flex lg:h-[calc(100dvh-3.5rem)] lg:w-64 lg:shrink-0 lg:flex-col lg:self-start">
+          <SurfaceGradient />
+          <nav
+            className="relative z-10 space-y-2 px-4 py-6 transition-transform duration-75 ease-out will-change-transform lg:sticky lg:top-6"
+            style={{ transform: `translateY(${navElasticOffset}px)` }}
+          >
             {NAV_ROUTES.map((item) => (
               <NavItem
                 key={item.to}
@@ -356,8 +364,11 @@ export function AppLayout() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
-          <Outlet />
+        <main className="relative min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
+          <SurfaceGradient />
+          <div className="relative">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

@@ -103,7 +103,7 @@ export function OverviewPage() {
         <button
           type="button"
           onClick={() => navigate('/payments/new')}
-          className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors"
+          className="btn-primary-gold"
         >
           {t('paymentsPage.addNewPayment')}
         </button>
@@ -130,7 +130,7 @@ export function OverviewPage() {
           <button
             type="button"
             onClick={() => navigate('/payments/new')}
-            className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors"
+            className="btn-primary-gold"
           >
             {t('paymentsPage.addNewPayment')}
           </button>
@@ -170,7 +170,7 @@ export function OverviewPage() {
                       {row.description?.trim() ? row.description : t('dashboard.noDescription')}
                     </p>
                   </div>
-                  <div className="shrink-0 rounded-xl bg-slate-900/50 px-4 py-3 text-right ring-1 ring-slate-700/80 sm:min-w-[10rem]">
+                  <div className="surface-bordered shrink-0 rounded-xl bg-slate-900/50 px-4 py-3 text-right ring-1 ring-slate-700/80 sm:min-w-[10rem]">
                     <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       {t('paymentsPage.metaAmount')}
                     </span>

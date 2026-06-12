@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/state/auth/AuthContext'
 import { HeaderToday } from '@/ui/components/HeaderToday'
+import { SurfaceGradient } from '@/ui/components/SurfaceGradient'
 
 function ChevronDown() {
   return (
@@ -36,7 +37,7 @@ function AuthDropdown() {
   const buttonLabel = isAuthenticated ? user?.name : t('auth.signIn')
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative z-50">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -51,7 +52,7 @@ function AuthDropdown() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-80 rounded-2xl bg-slate-950 p-2 ring-1 ring-slate-800/70 shadow-xl"
+          className="absolute right-0 z-50 mt-2 w-80 rounded-2xl bg-slate-950 p-2 ring-1 ring-slate-800/70 shadow-xl"
         >
           {!isAuthenticated ? (
             <button
@@ -99,7 +100,8 @@ export function SuperadminLayout() {
   return (
     <div className="min-h-dvh bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-40 border-b border-slate-800/70 bg-slate-950/80 backdrop-blur">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+        <SurfaceGradient />
+        <div className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
           <div className="truncate text-sm font-semibold tracking-wide text-slate-200">{t('superadmin.layoutTitle')}</div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <HeaderToday />
@@ -108,8 +110,11 @@ export function SuperadminLayout() {
         </div>
       </header>
 
-      <main className="w-full">
-        <Outlet />
+      <main className="relative w-full">
+        <SurfaceGradient />
+        <div className="relative">
+          <Outlet />
+        </div>
       </main>
     </div>
   )
