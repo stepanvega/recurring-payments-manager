@@ -243,6 +243,11 @@
     "colName": "Name",
     "colEmail": "Email",
     "colRole": "Role",
+    "colActions": "Actions",
+    "deleteUser": "Delete",
+    "deleteUserConfirm": "Delete this user and all their clients, payments, and billings? This cannot be undone.",
+    "deleteUserFailed": "Failed to delete user: {{message}}",
+    "cannotDeleteSelf": "You cannot delete your own account",
     "noUsers": "No users found.",
     "unknownUser": "Unknown user",
     "notAvailable": "N/A"
