@@ -39,8 +39,8 @@ function StatusSummaryCard({
   formatAmount: (amount: number) => string
 }) {
   return (
-    <div className="rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
-      <div className="flex items-start gap-3">
+    <div className="surface-bordered rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
+      <div className="relative flex items-start gap-3">
         <Icon name={iconName} size={28} className="shrink-0 text-slate-400" />
         <div className="min-w-0 flex-1">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</div>
@@ -80,8 +80,8 @@ function IntervalAmountCard({
   formatAmount: (amount: number) => string
 }) {
   return (
-    <div className="rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
-      <div className="flex items-start gap-3">
+    <div className="surface-bordered rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
+      <div className="relative flex items-start gap-3">
         <Icon name={iconName} size={28} className="shrink-0 text-slate-400" />
         <div className="min-w-0 flex-1">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</div>
@@ -163,8 +163,7 @@ export function DashboardPage() {
         ? 'noTemplates'
         : 'ready'
 
-  const heroButtonClass =
-    'inline-flex rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors'
+  const heroButtonClass = 'btn-primary-gold'
 
   if (!userId) return null
 
@@ -175,8 +174,8 @@ export function DashboardPage() {
         <p className="mt-1 text-sm text-slate-400">{t('dashboard.subtitle')}</p>
       </header>
 
-      <section className="rounded-2xl border border-slate-800/80 bg-slate-900/25 px-6 py-8 text-center ring-1 ring-slate-800/60">
-        <div className="mx-auto flex max-w-xl flex-col items-center gap-4">
+      <section className="surface-bordered rounded-2xl border border-slate-800/80 bg-slate-900/25 px-6 py-8 text-center ring-1 ring-slate-800/60">
+        <div className="relative mx-auto flex max-w-xl flex-col items-center gap-4">
           {heroPhase === 'loading' && (
             <>
               <Icon name="account_balance_wallet" size={36} className="text-slate-400" />

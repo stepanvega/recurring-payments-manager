@@ -87,7 +87,7 @@ export function ClientsPage() {
           <button
             type="button"
             onClick={() => setAddModalOpen(true)}
-            className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors"
+            className="btn-primary-gold"
           >
             {t('clientsPage.addClient')}
           </button>
@@ -115,7 +115,7 @@ export function ClientsPage() {
           <button
             type="button"
             onClick={() => setAddModalOpen(true)}
-            className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors"
+            className="btn-primary-gold"
           >
             {t('clientsPage.addFirstClient')}
           </button>
@@ -127,6 +127,7 @@ export function ClientsPage() {
           <div className="flex items-center gap-4 px-4 py-2.5 bg-slate-900/30 text-xs font-semibold uppercase tracking-wide text-slate-300">
             <div className="flex-1 min-w-0">{t('clientsPage.companyName')}</div>
             {isSuperadmin && <div className="w-40 shrink-0">{t('common.owner')}</div>}
+            <div className="w-52 shrink-0 text-right">{t('clientsPage.activePaymentTemplates')}</div>
             <div className="w-6 shrink-0" aria-hidden />
           </div>
           {clients.map((row) => {
@@ -139,20 +140,21 @@ export function ClientsPage() {
                   onClick={() => setExpandedClientId((id) => (id === row.id ? null : row.id))}
                   className="flex w-full items-center gap-4 px-4 py-2.5 text-left text-sm hover:bg-slate-800/30 transition-colors"
                 >
-                  <div className="flex-1 min-w-0 flex items-center gap-2 min-h-0">
+                  <div className="flex-1 min-w-0 min-h-0">
                     <span className="font-medium text-slate-100 truncate">{row.company_name}</span>
-                    {clientPayments.length > 0 && (
-                      <span
-                        className="inline-flex shrink-0 items-center justify-center min-w-[1.125rem] h-5 rounded-full bg-emerald-500/25 px-1.5 text-[10px] font-semibold leading-none text-emerald-300 ring-1 ring-emerald-500/40"
-                        title={t('clientsPage.activeCountTitle', { count: clientPayments.length })}
-                      >
-                        {clientPayments.length}
-                      </span>
-                    )}
                   </div>
                   {isSuperadmin && (
                     <div className="w-40 shrink-0 text-slate-400 truncate">{row.owner_display ?? '—'}</div>
                   )}
+                  <div
+                    className="flex w-52 shrink-0 items-center justify-end gap-2 text-xs text-slate-400"
+                    title={t('clientsPage.activeCountTitle', { count: clientPayments.length })}
+                  >
+                    <span>{t('clientsPage.activePaymentTemplates')}</span>
+                    <span className="inline-flex shrink-0 items-center justify-center min-w-[1.125rem] h-5 rounded-full bg-slate-800/70 px-1.5 text-[10px] font-semibold leading-none text-slate-300 ring-1 ring-slate-700/80">
+                      {clientPayments.length}
+                    </span>
+                  </div>
                   <ChevronDown
                     className={`w-5 h-5 shrink-0 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                   />

@@ -109,7 +109,7 @@ export function BillingsPage() {
         <button
           type="button"
           onClick={() => navigate('/billings/new')}
-          className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors"
+          className="btn-primary-gold"
         >
           {t('billingsPage.createNew')}
         </button>
@@ -163,7 +163,7 @@ export function BillingsPage() {
                       </h2>
                       <p className="text-sm text-slate-300">{b.client_name}</p>
                     </div>
-                    <div className="shrink-0 rounded-xl bg-slate-900/50 px-4 py-3 text-right ring-1 ring-slate-700/80 sm:min-w-[10rem]">
+                    <div className="surface-bordered shrink-0 rounded-xl bg-slate-900/50 px-4 py-3 text-right ring-1 ring-slate-700/80 sm:min-w-[10rem]">
                       <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         {t('billingsPage.colTotal')}
                       </span>
