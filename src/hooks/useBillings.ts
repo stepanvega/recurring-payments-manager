@@ -14,14 +14,22 @@ export type BillingRow = {
   owner_display?: string
 }
 
+export type BillingItemRow = {
+  billing_id: string
+  payment_id: string
+  amount_at_time: number
+}
+
 export function useBillings(userId: string | null, isSuperadmin: boolean) {
   const [billings, setBillings] = useState<BillingRow[]>([])
+  const [billingItems, setBillingItems] = useState<BillingItemRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const refetch = useCallback(async () => {
     if (!userId) {
       setBillings([])
+      setBillingItems([])
       setLoading(false)
       return
     }
@@ -39,6 +47,7 @@ export function useBillings(userId: string | null, isSuperadmin: boolean) {
     if (billingsError) {
       setError(billingsError.message)
       setBillings([])
+      setBillingItems([])
       setLoading(false)
       return
     }
@@ -46,6 +55,7 @@ export function useBillings(userId: string | null, isSuperadmin: boolean) {
     const rows = billingRows ?? []
     if (rows.length === 0) {
       setBillings([])
+      setBillingItems([])
       setLoading(false)
       return
     }
@@ -55,17 +65,26 @@ export function useBillings(userId: string | null, isSuperadmin: boolean) {
     const ownerIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))]
 
     const [itemsRes, clientsRes, profilesRes] = await Promise.all([
-      supabase.from('billing_items').select('billing_id, amount_at_time').in('billing_id', billingIds),
+      supabase.from('billing_items').select('billing_id, payment_id, amount_at_time').in('billing_id', billingIds),
       clientIds.length ? supabase.from('clients').select('id, company_name').in('id', clientIds) : { data: [] },
       isSuperadmin && ownerIds.length
         ? supabase.from('profiles').select('id, email, full_name').in('id', ownerIds)
         : { data: [] },
     ])
 
+    const itemRows: BillingItemRow[] = ((itemsRes.data ?? []) as {
+      billing_id: string
+      payment_id: string
+      amount_at_time: number
+    }[]).map((item) => ({
+      billing_id: item.billing_id,
+      payment_id: item.payment_id,
+      amount_at_time: Number(item.amount_at_time ?? 0),
+    }))
+
     const totalByBilling: Record<string, number> = {}
-    for (const p of (itemsRes.data ?? []) as { billing_id: string; amount_at_time: number }[]) {
-      const id = p.billing_id
-      totalByBilling[id] = (totalByBilling[id] ?? 0) + Number(p.amount_at_time ?? 0)
+    for (const item of itemRows) {
+      totalByBilling[item.billing_id] = (totalByBilling[item.billing_id] ?? 0) + item.amount_at_time
     }
 
     const clientMap: Record<string, string> = {}
@@ -92,6 +111,7 @@ export function useBillings(userId: string | null, isSuperadmin: boolean) {
     }))
 
     setBillings(mapped)
+    setBillingItems(itemRows)
     setLoading(false)
   }, [isSuperadmin, userId])
 
@@ -99,5 +119,5 @@ export function useBillings(userId: string | null, isSuperadmin: boolean) {
     void refetch()
   }, [refetch])
 
-  return { billings, loading, error, refetch }
+  return { billings, billingItems, loading, error, refetch }
 }
