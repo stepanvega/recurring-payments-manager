@@ -6,6 +6,7 @@ import type { ClientRow } from '@/hooks/useClients'
 import type { PaymentRow } from '@/hooks/usePayments'
 import { supabase } from '@/supabaseClient'
 import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
+import { billingLineBreakdown } from '@/utils/paymentAmount'
 
 type CreateBillingModalProps = {
   isOpen: boolean
@@ -45,19 +46,24 @@ export function CreateBillingModal({
     () => availablePayments.filter((p) => p.client_id === clientId),
     [clientId, availablePayments],
   )
-  const suggestedPaymentIds = useMemo(
-    () => clientPayments.filter((p) => p.requires_invoicing).map((p) => p.id),
-    [clientPayments],
-  )
-  const selectAllSuggested = () => {
-    setSelectedPaymentIds(suggestedPaymentIds)
+
+  const formatPaymentAmount = (p: PaymentRow) => {
+    const breakdown = billingLineBreakdown(p.amount, p.amount_interval_slug, p.interval_slug)
+    if (breakdown.count > 1) {
+      return t('createBilling.amountBreakdown', {
+        count: breakdown.count,
+        unit: czk.format(breakdown.unitAmount),
+        total: czk.format(p.billing_amount),
+      })
+    }
+    return czk.format(p.billing_amount)
   }
 
   const total = useMemo(
     () =>
       clientPayments
         .filter((p) => selectedPaymentIds.includes(p.id))
-        .reduce((sum, p) => sum + Number(p.amount ?? 0), 0),
+        .reduce((sum, p) => sum + Number(p.billing_amount ?? 0), 0),
     [clientPayments, selectedPaymentIds],
   )
 
@@ -109,7 +115,7 @@ export function CreateBillingModal({
     const payload = selectedRows.map((p) => ({
       billing_id: billing.id,
       payment_id: p.id,
-      amount_at_time: Number(p.amount ?? 0),
+      amount_at_time: Number(p.billing_amount ?? 0),
     }))
     const { error: updateError } = await supabase.from('billing_items').insert(payload)
 
@@ -176,10 +182,7 @@ export function CreateBillingModal({
             value={clientId}
             onChange={(e) => {
               setClientId(e.target.value)
-              const forClient = availablePayments
-                .filter((p) => p.client_id === e.target.value && p.requires_invoicing)
-                .map((p) => p.id)
-              setSelectedPaymentIds(forClient)
+              setSelectedPaymentIds([])
             }}
             className="w-full rounded-xl border-0 bg-slate-800/50 px-4 py-2.5 text-slate-100 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
             disabled={submitting}
@@ -194,16 +197,7 @@ export function CreateBillingModal({
         </div>
 
         <div>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-sm font-medium text-slate-300">{t('createBilling.paymentsTitle')}</div>
-            <button
-              type="button"
-              onClick={selectAllSuggested}
-              className="rounded-lg bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-500/30"
-            >
-              {t('createBilling.selectAllSuggested')}
-            </button>
-          </div>
+          <div className="mb-2 text-sm font-medium text-slate-300">{t('createBilling.paymentsTitle')}</div>
           <div className="max-h-56 space-y-2 overflow-y-auto rounded-xl bg-slate-800/30 p-3 ring-1 ring-slate-700/80">
             {clientId && clientPayments.length === 0 && (
               <div className="text-sm text-slate-400">{t('createBilling.noActivePayments')}</div>
@@ -228,12 +222,7 @@ export function CreateBillingModal({
                     )}
                   </div>
                 </div>
-                {suggestedPaymentIds.includes(p.id) && (
-                  <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-xs font-medium text-rose-300">
-                    {t('createBilling.recommended')}
-                  </span>
-                )}
-                <div className="text-sm font-medium text-slate-200">{czk.format(p.amount)}</div>
+                <div className="text-right text-sm font-medium text-slate-200">{formatPaymentAmount(p)}</div>
               </label>
             ))}
           </div>

@@ -45,7 +45,6 @@ export function OverviewPage() {
 
   const locale = localeForIntl(i18n.language)
   const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
-  const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
 
   const [search, setSearch] = useState('')
   const [clientFilter, setClientFilter] = useState('all')
@@ -173,7 +172,7 @@ export function OverviewPage() {
                 key={row.id}
                 className="rounded-2xl border border-slate-800/80 bg-slate-950/25 p-4 ring-1 ring-slate-800/60 sm:p-5"
               >
-                {/* Row 1 — primary: client, description, billing interval */}
+                {/* Row 1 — client, description, billing amount */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div className="min-w-0 flex-1 space-y-2">
                     <h2 className="text-base font-semibold leading-snug text-slate-100 sm:text-lg">
@@ -182,60 +181,25 @@ export function OverviewPage() {
                     <p className="text-sm leading-relaxed text-slate-300">
                       {row.description?.trim() ? row.description : t('dashboard.noDescription')}
                     </p>
-                    <div>
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        {t('paymentsPage.primaryInterval')}
-                      </span>
-                      <p className="mt-0.5 text-sm font-medium text-slate-200">
-                        {translatePaymentIntervalLabel(row.interval_slug, row.interval_label ?? '', t)}
-                      </p>
-                    </div>
                   </div>
-                  <div className="flex shrink-0 flex-row gap-2 sm:flex-col sm:items-stretch">
-                    <button
-                      type="button"
-                      onClick={() => setEditingPaymentId(row.id)}
-                      className="flex-1 rounded-xl border border-slate-600 bg-slate-900/40 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800/60 sm:flex-none sm:min-w-[5.5rem]"
-                    >
-                      {t('common.edit')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePayment(row.id)}
-                      disabled={deletingPaymentId === row.id}
-                      className="flex-1 rounded-xl border border-rose-700/60 bg-rose-950/20 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-950/40 disabled:opacity-50 sm:flex-none sm:min-w-[5.5rem]"
-                    >
-                      {deletingPaymentId === row.id ? t('common.deleting') : t('common.delete')}
-                    </button>
+                  <div className="shrink-0 rounded-xl bg-slate-900/50 px-4 py-3 text-right ring-1 ring-slate-700/80 sm:min-w-[10rem]">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      {t('paymentsPage.metaAmount')}
+                    </span>
+                    <p className="mt-1 text-xl font-semibold tabular-nums text-slate-50 sm:text-2xl">
+                      {czk.format(row.billing_amount)}
+                    </p>
                   </div>
                 </div>
 
-                {/* Row 2 — secondary meta */}
-                <div className="mt-4 border-t border-slate-800/70 pt-4">
+                {/* Row 2 — meta, billing interval, actions */}
+                <div className="mt-4 flex flex-col gap-4 border-t border-slate-800/70 pt-4 sm:flex-row sm:items-end sm:justify-between">
                   <dl
-                    className={`grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3 ${isSuperadmin ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}
+                    className={`grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3 ${isSuperadmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
                   >
                     <div>
                       <dt className="font-medium uppercase tracking-wide text-slate-500">{t('paymentsPage.metaType')}</dt>
                       <dd className="mt-0.5 text-slate-300">{row.type_label || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium uppercase tracking-wide text-slate-500">{t('paymentsPage.metaAmount')}</dt>
-                      <dd className="mt-0.5 tabular-nums text-slate-300">{czk.format(row.amount)}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium uppercase tracking-wide text-slate-500">{t('paymentsPage.metaValidFrom')}</dt>
-                      <dd className="mt-0.5 text-slate-300">
-                        {row.valid_from ? dateFmt.format(new Date(`${row.valid_from}T00:00:00`)) : '—'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium uppercase tracking-wide text-slate-500">{t('paymentsPage.metaNextDue')}</dt>
-                      <dd className="mt-0.5 text-slate-300">
-                        {row.next_recommended_date
-                          ? dateFmt.format(new Date(`${row.next_recommended_date}T00:00:00`))
-                          : '—'}
-                      </dd>
                     </div>
                     <div>
                       <dt className="font-medium uppercase tracking-wide text-slate-500">{t('paymentsPage.metaActive')}</dt>
@@ -249,6 +213,12 @@ export function OverviewPage() {
                         </span>
                       </dd>
                     </div>
+                    <div>
+                      <dt className="font-medium uppercase tracking-wide text-slate-500">{t('paymentsPage.primaryInterval')}</dt>
+                      <dd className="mt-0.5 text-slate-300">
+                        {translatePaymentIntervalLabel(row.interval_slug, row.interval_label ?? '', t)}
+                      </dd>
+                    </div>
                     {isSuperadmin && (
                       <div>
                         <dt className="font-medium uppercase tracking-wide text-slate-500">{t('common.owner')}</dt>
@@ -258,6 +228,23 @@ export function OverviewPage() {
                       </div>
                     )}
                   </dl>
+                  <div className="flex shrink-0 flex-row justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingPaymentId(row.id)}
+                      className="rounded-xl border border-slate-600 bg-slate-900/40 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800/60 sm:min-w-[5.5rem]"
+                    >
+                      {t('common.edit')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePayment(row.id)}
+                      disabled={deletingPaymentId === row.id}
+                      className="rounded-xl border border-rose-700/60 bg-rose-950/20 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-950/40 disabled:opacity-50 sm:min-w-[5.5rem]"
+                    >
+                      {deletingPaymentId === row.id ? t('common.deleting') : t('common.delete')}
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}

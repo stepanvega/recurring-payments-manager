@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from './Modal'
 import { supabase } from '@/supabaseClient'
@@ -28,6 +28,7 @@ export function AddPaymentModal({
 }: AddPaymentModalProps) {
   const { t } = useTranslation()
   const [amount, setAmount] = useState('')
+  const [amountIntervalId, setAmountIntervalId] = useState('')
   const [description, setDescription] = useState('')
   const [isActive, setIsActive] = useState(true)
   const [typeId, setTypeId] = useState('')
@@ -37,6 +38,11 @@ export function AddPaymentModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  useEffect(() => {
+    if (!isOpen || amountIntervalId) return
+    setAmountIntervalId(paymentIntervals.find((iv) => iv.slug === 'monthly')?.id ?? paymentIntervals[0]?.id ?? '')
+  }, [isOpen, amountIntervalId, paymentIntervals])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -45,7 +51,7 @@ export function AddPaymentModal({
       setError(t('addPaymentModal.errorAmount'))
       return
     }
-    if (!typeId || !intervalId || !clientId || !validFrom) {
+    if (!typeId || !intervalId || !clientId || !validFrom || !amountIntervalId) {
       setError(t('addPaymentModal.errorFields'))
       return
     }
@@ -53,6 +59,7 @@ export function AddPaymentModal({
     setSubmitting(true)
     const { error: err } = await supabase.from('payments').insert({
       amount: amountNum,
+      amount_interval_id: amountIntervalId,
       description: description.trim() || null,
       is_active: isActive,
       valid_from: validFrom,
@@ -69,6 +76,7 @@ export function AddPaymentModal({
     }
 
     setAmount('')
+    setAmountIntervalId(paymentIntervals.find((iv) => iv.slug === 'monthly')?.id ?? paymentIntervals[0]?.id ?? '')
     setDescription('')
     setIsActive(true)
     setTypeId('')
@@ -82,6 +90,7 @@ export function AddPaymentModal({
   const handleClose = () => {
     if (!submitting) {
       setAmount('')
+      setAmountIntervalId('')
       setDescription('')
       setIsActive(true)
       setTypeId('')
@@ -106,16 +115,33 @@ export function AddPaymentModal({
           <label htmlFor="payment-amount" className="mb-1.5 block text-sm font-medium text-slate-300">
             {t('addPaymentModal.amountCzk')}
           </label>
-          <input
-            id="payment-amount"
-            type="text"
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="1290"
-            className="w-full rounded-xl border-0 bg-slate-800/50 px-4 py-2.5 text-slate-100 placeholder-slate-500 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
-            disabled={submitting}
-          />
+          <div className="flex gap-2">
+            <input
+              id="payment-amount"
+              type="text"
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="1290"
+              className="min-w-0 flex-1 rounded-xl border-0 bg-slate-800/50 px-4 py-2.5 text-slate-100 placeholder-slate-500 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
+              disabled={submitting}
+            />
+            <select
+              id="payment-amount-interval"
+              value={amountIntervalId}
+              onChange={(e) => setAmountIntervalId(e.target.value)}
+              className="w-36 shrink-0 rounded-xl border-0 bg-slate-800/50 px-3 py-2.5 text-sm text-slate-100 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
+              disabled={submitting}
+              aria-label={t('addPaymentModal.amountInterval')}
+            >
+              <option value="">{t('common.selectInterval')}</option>
+              {paymentIntervals.map((iv) => (
+                <option key={iv.id} value={iv.id}>
+                  {translatePaymentIntervalLabel(iv.slug, iv.label, t)}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div>
