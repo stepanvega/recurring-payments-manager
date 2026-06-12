@@ -267,25 +267,36 @@ export function usePayments(userId: string | null, isSuperadmin: boolean, option
         const firstMissing = missingStarts[0] ?? null
         const firstMissingIso = firstMissing ? toIsoLocal(firstMissing) : null
         const inPast = firstMissing ? firstMissing < new Date(today.getFullYear(), today.getMonth(), today.getDate()) : false
-        const inCurrentQuarter =
-          firstMissing ? firstMissing <= endOfCurrentQuarter() && firstMissing >= startOfCurrentQuarter() : false
+        const isDueInCurrentPeriod = (date: Date) => {
+          const s = normalizedSlug(intervalSlugValue)
+          if (s === 'monthly') {
+            return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth()
+          }
+          if (s === 'quartely') {
+            return date >= startOfCurrentQuarter() && date <= endOfCurrentQuarter()
+          }
+          if (s === 'annually') {
+            return date.getFullYear() === today.getFullYear()
+          }
+          return false
+        }
 
         if (missingStarts.length === 0) {
           const nextCycle = addPeriod(currentPeriodStart, intervalSlugValue, 1)
           const nextIso = toIsoLocal(nextCycle)
-          const nextInCurrentMonth =
-            nextIso.slice(0, 7) === `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+          const due = isDueInCurrentPeriod(nextCycle)
           return {
             next_recommended_date: nextIso,
-            requires_invoicing: nextInCurrentMonth,
-            suggested_period_label: nextInCurrentMonth ? periodLabel(nextCycle, intervalSlugValue) : null,
+            requires_invoicing: due,
+            suggested_period_label: due ? periodLabel(nextCycle, intervalSlugValue) : null,
           }
         }
-        if (inPast || inCurrentQuarter) {
+        if (firstMissing) {
+          const due = inPast || isDueInCurrentPeriod(firstMissing)
           return {
             next_recommended_date: firstMissingIso,
-            requires_invoicing: true,
-            suggested_period_label: firstMissing ? periodLabel(firstMissing, intervalSlugValue) : null,
+            requires_invoicing: due,
+            suggested_period_label: due ? periodLabel(firstMissing, intervalSlugValue) : null,
           }
         }
         return {

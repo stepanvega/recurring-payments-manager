@@ -6,9 +6,45 @@ import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
 import { usePayments } from '@/hooks/usePayments'
 import { useBillings } from '@/hooks/useBillings'
+import { useClients } from '@/hooks/useClients'
+import {
+  countActivePaymentClients,
+  sumActivePaymentsByInterval,
+  sumActivePaymentsTotal,
+  sumBillingsByStatusAndInterval,
+  type PeriodKey,
+} from '@/utils/dashboardSummaries'
 
-type BillingStatus = 'planned' | 'invoiced' | 'paid'
-
+function StatusSummaryCard({
+  title,
+  iconName,
+  rows,
+  formatAmount,
+}: {
+  title: string
+  iconName: string
+  rows: { label: string; amount: number }[]
+  formatAmount: (amount: number) => string
+}) {
+  return (
+    <div className="rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
+      <div className="flex items-start gap-3">
+        <Icon name={iconName} size={28} className="shrink-0 text-slate-400" />
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</div>
+          <dl className="mt-3 space-y-2">
+            {rows.map((row) => (
+              <div key={row.label} className="flex items-baseline justify-between gap-3">
+                <dt className="text-xs text-slate-500">{row.label}</dt>
+                <dd className="text-sm font-semibold text-slate-100">{formatAmount(row.amount)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </div>
+  )
+}
 function SectionCard({
   title,
   description,
@@ -86,7 +122,8 @@ export function DashboardPage() {
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
   const { payments, loading: loadingPayments, error: paymentsError } = usePayments(userId, isSuperadmin, { onlyActive: true })
-  const { billings, loading: loadingBillings, error: billingsError } = useBillings(userId, isSuperadmin)
+  const { billings, billingItems, loading: loadingBillings, error: billingsError } = useBillings(userId, isSuperadmin)
+  const { clients, loading: loadingClients, error: clientsError } = useClients(userId, isSuperadmin)
 
   const locale = localeForIntl(i18n.language)
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
@@ -165,16 +202,37 @@ export function DashboardPage() {
     [forgottenMonthly],
   )
 
-  const monthBillings = useMemo(() => billings.filter((b) => b.billing_date.slice(0, 7) === currentMonth), [billings, currentMonth])
-  const totalByStatus = useMemo(() => {
-    const base: Record<BillingStatus, number> = { planned: 0, invoiced: 0, paid: 0 }
-    for (const b of monthBillings) {
-      if (b.status === 'planned' || b.status === 'invoiced' || b.status === 'paid') {
-        base[b.status] += Number(b.total_amount ?? 0)
-      }
+  const formatAmount = (amount: number) => czk.format(amount)
+
+  const paymentIntervalMap = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const p of payments) {
+      if (p.interval_slug) map[p.id] = p.interval_slug
     }
-    return base
-  }, [monthBillings])
+    return map
+  }, [payments])
+
+  const heroTotal = useMemo(() => sumActivePaymentsTotal(payments), [payments])
+  const activeCustomerCount = useMemo(() => countActivePaymentClients(payments), [payments])
+  const totalCustomerCount = clients.length
+  const activeByInterval = useMemo(() => sumActivePaymentsByInterval(payments), [payments])
+  const invoicedByInterval = useMemo(
+    () => sumBillingsByStatusAndInterval(billings, billingItems, paymentIntervalMap, 'invoiced'),
+    [billings, billingItems, paymentIntervalMap],
+  )
+  const paidByInterval = useMemo(
+    () => sumBillingsByStatusAndInterval(billings, billingItems, paymentIntervalMap, 'paid'),
+    [billings, billingItems, paymentIntervalMap],
+  )
+
+  const intervalLabels: Record<PeriodKey, string> = {
+    month: t('paymentInterval.monthly'),
+    quarter: t('paymentInterval.quartely'),
+    year: t('paymentInterval.annually'),
+  }
+  const periodOrder: PeriodKey[] = ['month', 'quarter', 'year']
+  const rowsFromIntervalTotals = (totals: Record<PeriodKey, number>) =>
+    periodOrder.map((key) => ({ label: intervalLabels[key], amount: totals[key] }))
 
   const goToCreateBilling = (clientId: string, paymentId: string) => {
     const params = new URLSearchParams({
@@ -230,44 +288,50 @@ export function DashboardPage() {
         <p className="mt-1 text-sm text-slate-400">{t('dashboard.subtitle')}</p>
       </header>
 
-      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
-          <div className="flex items-start gap-3">
-            <Icon name="schedule" size={28} className="shrink-0 text-slate-400" />
-            <div className="min-w-0">
-              <div className="text-xs uppercase tracking-wide text-slate-500">{t('dashboard.plannedThisMonth')}</div>
-              <div className="mt-1 text-xl font-semibold text-slate-100">{czk.format(totalByStatus.planned)}</div>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
-          <div className="flex items-start gap-3">
-            <Icon name="description" size={28} className="shrink-0 text-slate-400" />
-            <div className="min-w-0">
-              <div className="text-xs uppercase tracking-wide text-slate-500">{t('dashboard.invoicedThisMonth')}</div>
-              <div className="mt-1 text-xl font-semibold text-slate-100">{czk.format(totalByStatus.invoiced)}</div>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-800/80 bg-slate-900/25 p-4 ring-1 ring-slate-800/60">
-          <div className="flex items-start gap-3">
-            <Icon name="check_circle" size={28} className="shrink-0 text-slate-400" />
-            <div className="min-w-0">
-              <div className="text-xs uppercase tracking-wide text-slate-500">{t('dashboard.paidThisMonth')}</div>
-              <div className="mt-1 text-xl font-semibold text-slate-100">{czk.format(totalByStatus.paid)}</div>
-            </div>
+      <section className="rounded-2xl border border-slate-800/80 bg-slate-900/25 px-6 py-8 text-center ring-1 ring-slate-800/60">
+        <div className="mx-auto flex max-w-xl flex-col items-center gap-3">
+          <Icon name="account_balance_wallet" size={36} className="text-slate-400" />
+          <div className="space-y-1 text-sm leading-relaxed text-slate-200 sm:text-base">
+            <p>{t('dashboard.heroRecurringTotal', { amount: formatAmount(heroTotal) })}</p>
+            <p>
+              {t('dashboard.heroCustomerCount', {
+                activeCount: activeCustomerCount,
+                totalCount: totalCustomerCount,
+              })}
+            </p>
           </div>
         </div>
       </section>
 
-      {(loadingPayments || loadingBillings) && (
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <StatusSummaryCard
+          title={t('dashboard.activeRecurringPayments')}
+          iconName="payments"
+          rows={rowsFromIntervalTotals(activeByInterval)}
+          formatAmount={formatAmount}
+        />
+        <StatusSummaryCard
+          title={t('dashboard.invoicedBillings')}
+          iconName="description"
+          rows={rowsFromIntervalTotals(invoicedByInterval)}
+          formatAmount={formatAmount}
+        />
+        <StatusSummaryCard
+          title={t('dashboard.paidBillings')}
+          iconName="check_circle"
+          rows={rowsFromIntervalTotals(paidByInterval)}
+          formatAmount={formatAmount}
+        />
+      </section>
+
+      {(loadingPayments || loadingBillings || loadingClients) && (
         <div className="rounded-2xl border border-slate-800/80 bg-slate-900/25 p-6 text-sm text-slate-400 ring-1 ring-slate-800/60">
           {t('dashboard.loading')}
         </div>
       )}
-      {(paymentsError || billingsError) && (
+      {(paymentsError || billingsError || clientsError) && (
         <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
-          {paymentsError || billingsError}
+          {paymentsError || billingsError || clientsError}
         </div>
       )}
 

@@ -1,0 +1,85 @@
+export type IntervalSlug = 'monthly' | 'quartely' | 'annually'
+
+export type BillingStatus = 'planned' | 'invoiced' | 'paid'
+
+export type PeriodKey = 'month' | 'quarter' | 'year'
+
+const INTERVAL_BY_PERIOD: Record<PeriodKey, IntervalSlug> = {
+  month: 'monthly',
+  quarter: 'quartely',
+  year: 'annually',
+}
+
+const PERIOD_BY_INTERVAL: Record<IntervalSlug, PeriodKey> = {
+  monthly: 'month',
+  quartely: 'quarter',
+  annually: 'year',
+}
+
+export type PaymentForSummary = {
+  amount: number
+  interval_slug?: string
+  client_id?: string
+}
+
+export function sumActivePaymentsByInterval(payments: PaymentForSummary[]): Record<PeriodKey, number> {
+  const result: Record<PeriodKey, number> = { month: 0, quarter: 0, year: 0 }
+  for (const period of Object.keys(INTERVAL_BY_PERIOD) as PeriodKey[]) {
+    const slug = INTERVAL_BY_PERIOD[period]
+    for (const p of payments) {
+      if (p.interval_slug !== slug) continue
+      result[period] += Number(p.amount ?? 0)
+    }
+  }
+  return result
+}
+
+export function sumActivePaymentsTotal(payments: PaymentForSummary[]): number {
+  return payments.reduce((sum, p) => sum + Number(p.amount ?? 0), 0)
+}
+
+export function countActivePaymentClients(payments: PaymentForSummary[]): number {
+  const clientIds = new Set<string>()
+  for (const p of payments) {
+    if (p.client_id) clientIds.add(p.client_id)
+  }
+  return clientIds.size
+}
+
+export type BillingForSummary = {
+  id: string
+  status: BillingStatus
+}
+
+export type BillingItemForSummary = {
+  billing_id: string
+  payment_id: string
+  amount_at_time: number
+}
+
+export function sumBillingsByStatusAndInterval(
+  billings: BillingForSummary[],
+  items: BillingItemForSummary[],
+  paymentIntervalMap: Record<string, string>,
+  status: BillingStatus,
+): Record<PeriodKey, number> {
+  const result: Record<PeriodKey, number> = { month: 0, quarter: 0, year: 0 }
+  const itemsByBilling: Record<string, BillingItemForSummary[]> = {}
+  for (const item of items) {
+    if (!itemsByBilling[item.billing_id]) itemsByBilling[item.billing_id] = []
+    itemsByBilling[item.billing_id].push(item)
+  }
+
+  for (const billing of billings) {
+    if (billing.status !== status) continue
+    const billingItems = itemsByBilling[billing.id] ?? []
+    for (const item of billingItems) {
+      const slug = paymentIntervalMap[item.payment_id] as IntervalSlug | undefined
+      if (!slug) continue
+      const period = PERIOD_BY_INTERVAL[slug]
+      if (!period) continue
+      result[period] += Number(item.amount_at_time ?? 0)
+    }
+  }
+  return result
+}
