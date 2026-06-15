@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
 import { useClients } from '@/hooks/useClients'
-import { usePayments } from '@/hooks/usePayments'
+import { useClientBillingCycles } from '@/hooks/useIntervalCatalogs'
+import { useBillingItems } from '@/hooks/useBillingItems'
 import { AddClientModal } from '@/ui/components/AddClientModal'
+import { SegmentField } from '@/ui/components/SegmentField'
 import { supabase } from '@/supabaseClient'
 import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
 import { PageTitleWithCount } from '@/ui/components/PageTitleWithCount'
@@ -46,12 +48,27 @@ export function ClientsPage() {
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
   const { clients, loading, error, refetch } = useClients(userId, isSuperadmin)
-  const { payments: activePayments, loading: loadingPayments } = usePayments(userId, isSuperadmin, { onlyActive: true })
+  const { billingItems: activeBillingItems, loading: loadingBillingItems, refetch: refetchBillingItems } = useBillingItems(
+    userId,
+    isSuperadmin,
+    { onlyActive: true },
+  )
+  const { options: clientBillingCycles } = useClientBillingCycles()
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [expandedClientId, setExpandedClientId] = useState<string | null>(null)
   const [deletingClientId, setDeletingClientId] = useState<string | null>(null)
+  const [savingBillingCycleId, setSavingBillingCycleId] = useState<string | null>(null)
   const locale = localeForIntl(i18n.language)
   const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
+
+  const cycleOptions = useMemo(
+    () =>
+      clientBillingCycles.map((iv) => ({
+        value: iv.id,
+        label: translatePaymentIntervalLabel(iv.slug, iv.label, t),
+      })),
+    [clientBillingCycles, t],
+  )
 
   const handleDeleteClient = async (clientId: string) => {
     const ok = window.confirm(t('clientsPage.deleteConfirm'))
@@ -72,6 +89,34 @@ export function ClientsPage() {
     refetch()
   }
 
+  const handleBillingCycleChange = async (clientId: string, nextCycleId: string) => {
+    if (!userId) return
+    const client = clients.find((c) => c.id === clientId)
+    if (!client || client.client_billing_cycle === nextCycleId) return
+    setSavingBillingCycleId(clientId)
+    const todayIso = new Date().toISOString().slice(0, 10)
+    let query = supabase.from('clients').update({ client_billing_cycle: nextCycleId }).eq('id', clientId)
+    if (!isSuperadmin) query = query.eq('user_id', userId)
+    const { error: updateError } = await query
+    if (updateError) {
+      setSavingBillingCycleId(null)
+      window.alert(updateError.message)
+      return
+    }
+    const { error: historyError } = await supabase.from('client_billing_cycle_history').insert({
+      client_id: clientId,
+      client_billing_cycle: nextCycleId,
+      effective_from: todayIso,
+    })
+    setSavingBillingCycleId(null)
+    if (historyError) {
+      window.alert(historyError.message)
+      return
+    }
+    refetch()
+    refetchBillingItems()
+  }
+
   if (!userId) return null
 
   return (
@@ -84,11 +129,7 @@ export function ClientsPage() {
           </p>
         </div>
         {clients.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setAddModalOpen(true)}
-            className="btn-primary-gold"
-          >
+          <button type="button" onClick={() => setAddModalOpen(true)} className="btn-primary-gold">
             {t('clientsPage.addClient')}
           </button>
         )}
@@ -101,9 +142,7 @@ export function ClientsPage() {
       )}
 
       {error && (
-        <div className="rounded-2xl bg-red-500/10 ring-1 ring-red-500/30 p-4 text-red-300 text-sm">
-          {error}
-        </div>
+        <div className="rounded-2xl bg-red-500/10 ring-1 ring-red-500/30 p-4 text-red-300 text-sm">{error}</div>
       )}
 
       {!loading && !error && clients.length === 0 && (
@@ -112,11 +151,7 @@ export function ClientsPage() {
             <UserIcon className="h-10 w-10" />
           </div>
           <p className="text-sm text-slate-400">{t('clientsPage.empty')}</p>
-          <button
-            type="button"
-            onClick={() => setAddModalOpen(true)}
-            className="btn-primary-gold"
-          >
+          <button type="button" onClick={() => setAddModalOpen(true)} className="btn-primary-gold">
             {t('clientsPage.addFirstClient')}
           </button>
         </div>
@@ -126,13 +161,19 @@ export function ClientsPage() {
         <div className="overflow-hidden rounded-2xl ring-1 ring-slate-800/70 divide-y divide-slate-800">
           <div className="flex items-center gap-4 px-4 py-2.5 bg-slate-900/30 text-xs font-semibold uppercase tracking-wide text-slate-300">
             <div className="flex-1 min-w-0">{t('clientsPage.companyName')}</div>
+            <div className="hidden w-36 shrink-0 md:block">{t('clientsPage.billingCycle')}</div>
             {isSuperadmin && <div className="w-40 shrink-0">{t('common.owner')}</div>}
             <div className="w-52 shrink-0 text-right">{t('clientsPage.activePaymentTemplates')}</div>
             <div className="w-6 shrink-0" aria-hidden />
           </div>
           {clients.map((row) => {
             const isExpanded = expandedClientId === row.id
-            const clientPayments = activePayments.filter((p) => p.client_id === row.id)
+            const clientBillingItems = activeBillingItems.filter((p) => p.client_id === row.id)
+            const billingCycleLabel = translatePaymentIntervalLabel(
+              row.client_billing_cycle_slug ?? 'monthly',
+              row.client_billing_cycle_label ?? '',
+              t,
+            )
             return (
               <div key={row.id} className="bg-slate-950/10">
                 <button
@@ -143,16 +184,17 @@ export function ClientsPage() {
                   <div className="flex-1 min-w-0 min-h-0">
                     <span className="font-medium text-slate-100 truncate">{row.company_name}</span>
                   </div>
+                  <div className="hidden w-36 shrink-0 text-slate-400 md:block">{billingCycleLabel}</div>
                   {isSuperadmin && (
                     <div className="w-40 shrink-0 text-slate-400 truncate">{row.owner_display ?? '—'}</div>
                   )}
                   <div
                     className="flex w-52 shrink-0 items-center justify-end gap-2 text-xs text-slate-400"
-                    title={t('clientsPage.activeCountTitle', { count: clientPayments.length })}
+                    title={t('clientsPage.activeCountTitle', { count: clientBillingItems.length })}
                   >
                     <span>{t('clientsPage.activePaymentTemplates')}</span>
                     <span className="inline-flex shrink-0 items-center justify-center min-w-[1.125rem] h-5 rounded-full bg-slate-800/70 px-1.5 text-[10px] font-semibold leading-none text-slate-300 ring-1 ring-slate-700/80">
-                      {clientPayments.length}
+                      {clientBillingItems.length}
                     </span>
                   </div>
                   <ChevronDown
@@ -160,8 +202,21 @@ export function ClientsPage() {
                   />
                 </button>
                 {isExpanded && (
-                  <div className="border-t border-slate-800/70 bg-slate-900/20 px-4 py-3">
-                    <div className="flex items-center justify-between gap-3 mb-3">
+                  <div className="border-t border-slate-800/70 bg-slate-900/20 px-4 py-3 space-y-4">
+                    <div>
+                      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        {t('clientsPage.billingCycle')}
+                      </span>
+                      <SegmentField
+                        id={`client-billing-cycle-${row.id}`}
+                        value={row.client_billing_cycle}
+                        onChange={(next) => handleBillingCycleChange(row.id, next)}
+                        options={cycleOptions}
+                        disabled={savingBillingCycleId === row.id || cycleOptions.length === 0}
+                        aria-label={t('clientsPage.billingCycle')}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
                       <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                         {t('clientsPage.activePayments')}
                       </h3>
@@ -174,9 +229,9 @@ export function ClientsPage() {
                         {deletingClientId === row.id ? t('common.deleting') : t('clientsPage.deleteClient')}
                       </button>
                     </div>
-                    {loadingPayments ? (
+                    {loadingBillingItems ? (
                       <p className="text-sm text-slate-400">{t('clientsPage.loadingPayments')}</p>
-                    ) : clientPayments.length === 0 ? (
+                    ) : clientBillingItems.length === 0 ? (
                       <p className="text-sm text-slate-400">{t('clientsPage.noActivePayments')}</p>
                     ) : (
                       <div className="overflow-x-auto rounded-lg ring-1 ring-slate-800/70">
@@ -185,18 +240,14 @@ export function ClientsPage() {
                             <tr className="text-left text-xs uppercase tracking-wide text-slate-400 bg-slate-900/50">
                               <th className="px-4 py-2">{t('clientsPage.colDescription')}</th>
                               <th className="px-4 py-2">{t('clientsPage.colType')}</th>
-                              <th className="px-4 py-2">{t('clientsPage.colInterval')}</th>
                               <th className="px-4 py-2">{t('clientsPage.colAmount')}</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {clientPayments.map((p) => (
+                            {clientBillingItems.map((p) => (
                               <tr key={p.id} className="border-t border-slate-800/70">
                                 <td className="px-4 py-2 text-slate-200">{p.description || t('dashboard.noDescription')}</td>
                                 <td className="px-4 py-2 text-slate-300">{p.type_label || '—'}</td>
-                                <td className="px-4 py-2 text-slate-300">
-                                  {translatePaymentIntervalLabel(p.interval_slug, p.interval_label ?? '', t)}
-                                </td>
                                 <td className="px-4 py-2 text-slate-300">{czk.format(p.billing_amount)}</td>
                               </tr>
                             ))}

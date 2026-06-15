@@ -7,7 +7,7 @@ export function RequireRole({ role, children }: { role: Role; children: React.Re
   const { hasRole } = useAuth()
 
   if (!hasRole(role)) {
-    return <Navigate to="/payments" replace />
+    return <Navigate to="/billing-items" replace />
   }
 
   return <>{children}</>

@@ -1,6 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useClientBillingCycles } from '@/hooks/useIntervalCatalogs'
+import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
 import { Modal } from './Modal'
+import { SegmentField } from '@/ui/components/SegmentField'
 import { supabase } from '@/supabaseClient'
 
 type AddClientModalProps = {
@@ -12,9 +15,25 @@ type AddClientModalProps = {
 
 export function AddClientModal({ isOpen, onClose, userId, onSuccess }: AddClientModalProps) {
   const { t } = useTranslation()
+  const { options: clientBillingCycles } = useClientBillingCycles()
   const [name, setName] = useState('')
+  const [billingCycleId, setBillingCycleId] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const cycleOptions = useMemo(
+    () =>
+      clientBillingCycles.map((iv) => ({
+        value: iv.id,
+        label: translatePaymentIntervalLabel(iv.slug, iv.label, t),
+      })),
+    [clientBillingCycles, t],
+  )
+
+  useEffect(() => {
+    if (billingCycleId) return
+    setBillingCycleId(clientBillingCycles.find((iv) => iv.slug === 'monthly')?.id ?? clientBillingCycles[0]?.id ?? '')
+  }, [billingCycleId, clientBillingCycles])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -24,10 +43,15 @@ export function AddClientModal({ isOpen, onClose, userId, onSuccess }: AddClient
       setError(t('addClientModal.errorName'))
       return
     }
+    if (!billingCycleId) {
+      setError(t('addClientModal.errorBillingCycle'))
+      return
+    }
 
     setSubmitting(true)
     const { error: err } = await supabase.from('clients').insert({
       company_name: trimmed,
+      client_billing_cycle: billingCycleId,
       user_id: userId,
     })
 
@@ -38,6 +62,7 @@ export function AddClientModal({ isOpen, onClose, userId, onSuccess }: AddClient
     }
 
     setName('')
+    setBillingCycleId('')
     onSuccess()
     onClose()
   }
@@ -45,6 +70,7 @@ export function AddClientModal({ isOpen, onClose, userId, onSuccess }: AddClient
   const handleClose = () => {
     if (!submitting) {
       setName('')
+      setBillingCycleId('')
       setError(null)
       onClose()
     }
@@ -68,9 +94,20 @@ export function AddClientModal({ isOpen, onClose, userId, onSuccess }: AddClient
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('addClientModal.placeholder')}
-            className="w-full rounded-xl border-0 bg-slate-800/50 px-4 py-2.5 text-slate-100 placeholder-slate-500 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
+            className="form-input"
             autoFocus
             disabled={submitting}
+          />
+        </div>
+        <div>
+          <span className="mb-1.5 block text-sm font-medium text-slate-300">{t('addClientModal.billingCycle')}</span>
+          <SegmentField
+            id="client-billing-cycle"
+            value={billingCycleId}
+            onChange={setBillingCycleId}
+            options={cycleOptions}
+            disabled={submitting || cycleOptions.length === 0}
+            aria-label={t('addClientModal.billingCycle')}
           />
         </div>
         <div className="flex justify-end gap-2">
@@ -82,11 +119,7 @@ export function AddClientModal({ isOpen, onClose, userId, onSuccess }: AddClient
           >
             {t('common.cancel')}
           </button>
-          <button
-            type="submit"
-            className="btn-primary-gold"
-            disabled={submitting}
-          >
+          <button type="submit" className="btn-primary-gold" disabled={submitting}>
             {submitting ? t('common.saving') : t('common.add')}
           </button>
         </div>

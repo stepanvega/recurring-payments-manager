@@ -55,9 +55,9 @@
     "dashboard": "Dashboard",
     "dashboardDesc": "What to invoice now",
     "clients": "Clients",
-    "clientsDesc": "Clients and their active payments",
-    "payments": "Payment templates",
-    "paymentsDesc": "Payment templates",
+    "clientsDesc": "Clients and their active billing templates",
+    "billingItems": "Billing templates",
+    "billingItemsDesc": "Recurring billing item templates",
     "billings": "Billings",
     "billingsDesc": "Create and review billings"
   },
@@ -91,15 +91,15 @@
     "noDescription": "No description",
     "loading": "Loading dashboard…"
   },
-  "paymentsPage": {
-    "title": "Payment templates",
-    "subtitleUser": "Your payment templates",
-    "subtitleSuperadmin": "All payment templates from all users",
-    "addNewPayment": "Add new payment template",
+  "billingItemsPage": {
+    "title": "Billing templates",
+    "subtitleUser": "Your billing item templates",
+    "subtitleSuperadmin": "All billing item templates from all users",
+    "addNewBillingItem": "Add new billing template",
     "loading": "Loading…",
-    "empty": "You have no payments yet.",
-    "emptyFiltered": "No payments match the selected filters.",
-    "deleteConfirm": "Are you sure you want to delete this payment?",
+    "empty": "You have no billing templates yet.",
+    "emptyFiltered": "No billing templates match the selected filters.",
+    "deleteConfirm": "Are you sure you want to delete this billing template?",
     "allClients": "All clients",
     "allStatuses": "All statuses",
     "activeOnly": "Active only",
@@ -117,16 +117,18 @@
     "metaAmount": "Billing amount",
     "metaValidFrom": "Valid from",
     "metaNextDue": "Next due",
-    "metaActive": "Active"
+    "metaActive": "Active",
+    "periodCoverage": "Billing period",
+    "periodCoverageYear": "{{year}} coverage"
   },
-  "createPaymentPage": {
-    "title": "Create new payment",
-    "createPayment": "Create payment"
+  "createBillingItemPage": {
+    "title": "Create new billing template",
+    "createBillingItem": "Create billing template"
   },
-  "editPaymentPage": {
-    "title": "Edit payment",
+  "editBillingItemPage": {
+    "title": "Edit billing template",
     "saveChanges": "Save changes",
-    "notFound": "Payment not found."
+    "notFound": "Billing template not found."
   },
   "billingsPage": {
     "title": "Billings",
@@ -165,7 +167,24 @@
   },
   "addBillingItemModal": {
     "title": "Add line item",
-    "addItem": "Add item"
+    "addItem": "Add item",
+    "amountCzk": "Amount (CZK)",
+    "amountInterval": "Amount interval",
+    "billingItemPeriod": "Item billing period",
+    "billingItemPeriodLocked": "Cannot change after the item has been billed.",
+    "description": "Description",
+    "descriptionPlaceholder": "Hosting, licenses…",
+    "active": "Active",
+    "validFrom": "Valid from",
+    "billingItemType": "Billing item type",
+    "client": "Client",
+    "errorAmount": "Enter a valid amount.",
+    "errorFields": "Fill in type, amount interval, billing period, client, and valid from."
+  },
+  "editBillingItemModal": {
+    "title": "Edit billing template",
+    "errorAmount": "Enter a valid amount.",
+    "errorFields": "Fill in type, amount interval, billing period, and valid from."
   },
   "billingStatus": {
     "planned": "Planned",
@@ -202,7 +221,8 @@
     "errorSelectPayment": "Select at least one payment.",
     "createFailed": "Could not create billing.",
     "totalFormatted": "Total: {{amount}}",
-    "amountBreakdown": "{{count}} × {{unit}} = {{total}}"
+    "amountBreakdown": "{{count}} × {{unit}} = {{total}}",
+    "linePeriodLabel": "{{description}} — {{period}}"
   },
   "clientsPage": {
     "title": "Clients",
@@ -213,6 +233,7 @@
     "loading": "Loading…",
     "empty": "You have no clients yet.",
     "companyName": "Company name",
+    "billingCycle": "Billing cycle",
     "deleteConfirm": "Delete this client?",
     "deleteClient": "Delete client",
     "activePayments": "Active payments",
@@ -220,9 +241,9 @@
     "loadingPayments": "Loading payments…",
     "noActivePayments": "No active payments.",
     "activeCountTitle": "{{count}} active payment templates",
+    "billingCycle": "Billing cycle",
     "colDescription": "Description",
     "colType": "Type",
-    "colInterval": "Billing interval",
     "colAmount": "Billing amount"
   },
   "addPaymentModal": {
@@ -234,21 +255,22 @@
     "active": "Active",
     "validFrom": "Valid from",
     "paymentType": "Payment type",
-    "billingInterval": "Billing interval (how often the client is billed)",
     "client": "Client",
     "errorAmount": "Enter a valid amount.",
-    "errorFields": "Fill in type, interval, amount interval, client, and valid from."
+    "errorFields": "Fill in type, amount interval, client, and valid from."
   },
   "editPaymentModal": {
     "title": "Edit payment",
     "errorAmount": "Enter a valid amount.",
-    "errorFields": "Fill in type, interval, amount interval, and valid from."
+    "errorFields": "Fill in type, amount interval, and valid from."
   },
   "addClientModal": {
     "title": "Add client",
     "companyName": "Company name",
     "placeholder": "Acme Ltd.",
-    "errorName": "Enter a company name."
+    "billingCycle": "Billing cycle",
+    "errorName": "Enter a company name.",
+    "errorBillingCycle": "Select a billing cycle."
   },
   "superadmin": {
     "layoutTitle": "Superadmin",
@@ -298,6 +320,6 @@
   "notFound": {
     "title": "Page not found",
     "message": "The link does not exist or you do not have access.",
-    "back": "Back to Payments"
+    "back": "Back to billing templates"
   }
 }

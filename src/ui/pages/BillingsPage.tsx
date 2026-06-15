@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import { localeForIntl } from '@/i18n/locale'
-import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
 import { useAuth } from '@/state/auth/AuthContext'
 import { useBillings } from '@/hooks/useBillings'
 import { useClients } from '@/hooks/useClients'
-import { usePayments } from '@/hooks/usePayments'
+import { useBillingItems } from '@/hooks/useBillingItems'
 import { supabase } from '@/supabaseClient'
 import { PageTitleWithCount } from '@/ui/components/PageTitleWithCount'
 import { SelectField } from '@/ui/components/SelectField'
@@ -20,7 +19,7 @@ export function BillingsPage() {
   const isSuperadmin = user?.role === 'superadmin'
   const { billings, billingItems, loading, error, refetch } = useBillings(userId, isSuperadmin)
   const { clients } = useClients(userId, isSuperadmin)
-  const { payments } = usePayments(userId, isSuperadmin, { onlyActive: true })
+  const { billingItems: billingItemTemplates } = useBillingItems(userId, isSuperadmin, { onlyActive: true })
   const [deletingBillingId, setDeletingBillingId] = useState<string | null>(null)
   const [expandedBillingId, setExpandedBillingId] = useState<string | null>(null)
   const [clientFilter, setClientFilter] = useState('all')
@@ -30,7 +29,10 @@ export function BillingsPage() {
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
   const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
 
-  const paymentMap = useMemo(() => Object.fromEntries(payments.map((p) => [p.id, p])), [payments])
+  const billingItemMap = useMemo(
+    () => Object.fromEntries(billingItemTemplates.map((p) => [p.id, p])),
+    [billingItemTemplates],
+  )
 
   const statusMeta = useMemo(
     () =>
@@ -77,7 +79,7 @@ export function BillingsPage() {
 
     setDeletingBillingId(billingId)
 
-    const { error: itemsError } = await supabase.from('billing_items').delete().eq('billing_id', billingId)
+    const { error: itemsError } = await supabase.from('billing_line_items').delete().eq('billing_id', billingId)
     if (itemsError) {
       setDeletingBillingId(null)
       window.alert(itemsError.message)
@@ -242,26 +244,17 @@ export function BillingsPage() {
                           <li className="text-sm text-slate-500">{t('billingDetail.itemsEmpty')}</li>
                         ) : (
                           lineItems.map((item) => {
-                            const payment = paymentMap[item.payment_id]
+                            const template = billingItemMap[item.billing_item_id]
                             return (
                               <li
-                                key={`${item.billing_id}-${item.payment_id}`}
+                                key={`${item.billing_id}-${item.billing_item_id}`}
                                 className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-800/60 py-2 last:border-0"
                               >
                                 <div className="min-w-0">
                                   <div className="text-sm text-slate-200">
-                                    {payment?.description || t('dashboard.noDescription')}
+                                    {template?.description || t('dashboard.noDescription')}
                                   </div>
-                                  <div className="mt-0.5 text-xs text-slate-500">
-                                    {payment?.type_label || '—'} ·{' '}
-                                    {payment
-                                      ? translatePaymentIntervalLabel(
-                                          payment.interval_slug,
-                                          payment.interval_label ?? '',
-                                          t,
-                                        )
-                                      : '—'}
-                                  </div>
+                                  <div className="mt-0.5 text-xs text-slate-500">{template?.type_label || '—'}</div>
                                 </div>
                                 <div className="text-sm font-medium tabular-nums text-slate-200">
                                   {czk.format(item.amount_at_time)}

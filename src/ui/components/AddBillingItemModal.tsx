@@ -2,28 +2,27 @@ import React, { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@/ui/components/Modal'
 import { localeForIntl } from '@/i18n/locale'
-import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
-import type { PaymentRow } from '@/hooks/usePayments'
-import { billingLineBreakdown } from '@/utils/paymentAmount'
+import type { BillingItemRow } from '@/hooks/useBillingItems'
+import { chargeBreakdown } from '@/utils/billingSchedule'
 
 type AddBillingItemModalProps = {
   isOpen: boolean
   onClose: () => void
-  payments: PaymentRow[]
-  onAdd: (payment: PaymentRow) => void
+  billingItems: BillingItemRow[]
+  onAdd: (billingItem: BillingItemRow) => void
 }
 
-export function AddBillingItemModal({ isOpen, onClose, payments, onAdd }: AddBillingItemModalProps) {
+export function AddBillingItemModal({ isOpen, onClose, billingItems, onAdd }: AddBillingItemModalProps) {
   const { t, i18n } = useTranslation()
   const locale = localeForIntl(i18n.language)
   const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
   const noDesc = t('dashboard.noDescription')
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const selectedPayment = payments.find((p) => p.id === selectedId) ?? null
+  const selectedBillingItem = billingItems.find((p) => p.id === selectedId) ?? null
 
-  const formatPaymentAmount = (p: PaymentRow) => {
-    const breakdown = billingLineBreakdown(p.amount, p.amount_interval_slug, p.interval_slug)
+  const formatBillingItemAmount = (p: BillingItemRow) => {
+    const breakdown = chargeBreakdown(p.amount, p.amount_interval_slug, p.billing_item_period_slug)
     if (breakdown.count > 1) {
       return t('createBilling.amountBreakdown', {
         count: breakdown.count,
@@ -40,8 +39,8 @@ export function AddBillingItemModal({ isOpen, onClose, payments, onAdd }: AddBil
   }
 
   const handleConfirm = () => {
-    if (!selectedPayment) return
-    onAdd(selectedPayment)
+    if (!selectedBillingItem) return
+    onAdd(selectedBillingItem)
     setSelectedId(null)
     onClose()
   }
@@ -49,11 +48,11 @@ export function AddBillingItemModal({ isOpen, onClose, payments, onAdd }: AddBil
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={t('addBillingItemModal.title')}>
       <div className="space-y-4">
-        {payments.length === 0 ? (
+        {billingItems.length === 0 ? (
           <p className="text-sm text-slate-400">{t('createBilling.noActivePayments')}</p>
         ) : (
           <div className="max-h-64 space-y-2 overflow-y-auto rounded-xl bg-slate-800/30 p-3 ring-1 ring-slate-700/80">
-            {payments.map((p) => (
+            {billingItems.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -71,12 +70,9 @@ export function AddBillingItemModal({ isOpen, onClose, payments, onAdd }: AddBil
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm text-slate-100">{p.description || noDesc}</div>
-                  <div className="text-xs text-slate-400">
-                    {p.type_label || t('createBilling.typeFallback')} ·{' '}
-                    {translatePaymentIntervalLabel(p.interval_slug, p.interval_label || t('createBilling.intervalFallback'), t)}
-                  </div>
+                  <div className="text-xs text-slate-400">{p.type_label || t('createBilling.typeFallback')}</div>
                 </div>
-                <div className="shrink-0 text-sm font-medium text-slate-200">{formatPaymentAmount(p)}</div>
+                <div className="shrink-0 text-sm font-medium text-slate-200">{formatBillingItemAmount(p)}</div>
               </button>
             ))}
           </div>
@@ -92,7 +88,7 @@ export function AddBillingItemModal({ isOpen, onClose, payments, onAdd }: AddBil
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={!selectedPayment}
+            disabled={!selectedBillingItem}
             className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-200 transition-colors disabled:opacity-50"
           >
             {t('addBillingItemModal.addItem')}

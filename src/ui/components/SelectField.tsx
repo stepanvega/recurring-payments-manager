@@ -116,13 +116,10 @@ export function SelectField({
     }
   }
 
-  const triggerPadding = compact ? 'px-3 py-2 text-sm' : 'px-4 py-2.5 text-sm'
   const triggerClass = [
-    'flex w-full items-center justify-between gap-2 rounded-xl border-0 bg-slate-800/50 text-left text-slate-100 ring-1 ring-slate-700 transition',
-    'focus:outline-none focus:ring-2 focus:ring-slate-500',
-    disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-slate-800/70',
+    'form-select-trigger',
+    compact ? 'form-select-trigger-compact' : '',
     open ? 'ring-2 ring-slate-500' : '',
-    triggerPadding,
   ]
     .filter(Boolean)
     .join(' ')

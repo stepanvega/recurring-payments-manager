@@ -39,9 +39,30 @@ The script creates everything listed under **Database tables** below, plus:
 - function `is_superadmin()` and **RLS policies** (users see their own rows; superadmin sees all)
 - trigger after sign-up: insert into `profiles` with role `user`
 - guard on `profiles.role` updates (only superadmin or `service_role`)
-- seed rows for `payment_intervals` (`monthly`, `quartely`, `annually`) and `payment_types`
+- seed rows for `client_billing_cycles` and `amount_intervals` (`monthly`, `quartely`, `annually`) and `billing_item_types`
 
 > **Note:** The script targets a **new** project. Running it on an existing schema may fail or conflict.
+
+### Upgrading an existing database
+
+Apply patches in **Supabase SQL Editor** in this order:
+
+1. [`supabase/patches/move_billing_cycle_to_clients.sql`](supabase/patches/move_billing_cycle_to_clients.sql) — if not already applied
+2. [`supabase/patches/rename_billing_domain.sql`](supabase/patches/rename_billing_domain.sql) — full domain rename
+
+If step 2 fails partway through (steps 1–4 succeeded but 5–6 did not), run [`supabase/patches/rename_billing_domain_resume.sql`](supabase/patches/rename_billing_domain_resume.sql) instead of re-running the full patch.
+
+Check which patch you need:
+
+```bash
+node scripts/check-billing-schema.mjs
+```
+
+Symptom **`column billing_items.amount does not exist`** usually means the app was updated but `rename_billing_domain.sql` has not been applied yet — run the full patch from step 2 above.
+
+If step 2 fails with **`payments_amount_interval_id_fkey`** on the `UPDATE payments` line, pull the latest patch (FK is dropped before the update) and run the **full** [`rename_billing_domain.sql`](supabase/patches/rename_billing_domain.sql) again.
+
+Do **not** run [`rename_billing_domain_from_step3.sql`](supabase/patches/rename_billing_domain_from_step3.sql) unless `billing_item_types` and `client_billing_cycles` already exist — a failed run in the SQL Editor rolls back the whole script, so you are usually still on the old schema and need the full patch only.
 
 ### Authentication
 
@@ -148,7 +169,7 @@ Supabase also manages **`auth.users`** (and related auth schema tables). This ap
 | `email` | `text` | nullable |
 | `role` | `text` | NOT NULL, default `'user'`, CHECK: `user` \| `superadmin` |
 
-### `public.payment_types`
+### `public.billing_item_types`
 
 | Column | Type | Notes |
 |--------|------|--------|
@@ -157,7 +178,15 @@ Supabase also manages **`auth.users`** (and related auth schema tables). This ap
 | `label` | `text` | NOT NULL |
 | `sort_order` | `integer` | NOT NULL, default `0` |
 
-### `public.payment_intervals`
+### `public.client_billing_cycles`
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | `uuid` | PK, default `gen_random_uuid()` |
+| `slug` | `text` | NOT NULL, UNIQUE |
+| `label` | `text` | NOT NULL |
+
+### `public.amount_intervals`
 
 | Column | Type | Notes |
 |--------|------|--------|
@@ -171,9 +200,12 @@ Supabase also manages **`auth.users`** (and related auth schema tables). This ap
 |--------|------|--------|
 | `id` | `uuid` | PK, default `gen_random_uuid()` |
 | `company_name` | `text` | NOT NULL |
+| `client_billing_cycle` | `uuid` | NOT NULL, FK → `client_billing_cycles(id)` ON DELETE RESTRICT |
 | `user_id` | `uuid` | NOT NULL, FK → `auth.users(id)` ON DELETE CASCADE |
 
-### `public.payments`
+### `public.billing_items`
+
+Recurring billing templates (formerly `payments`).
 
 | Column | Type | Notes |
 |--------|------|--------|
@@ -182,8 +214,8 @@ Supabase also manages **`auth.users`** (and related auth schema tables). This ap
 | `description` | `text` | nullable |
 | `is_active` | `boolean` | NOT NULL, default `true` |
 | `valid_from` | `date` | NOT NULL |
-| `type_id` | `uuid` | NOT NULL, FK → `payment_types(id)` ON DELETE RESTRICT |
-| `interval_id` | `uuid` | NOT NULL, FK → `payment_intervals(id)` ON DELETE RESTRICT |
+| `billing_item_type_id` | `uuid` | NOT NULL, FK → `billing_item_types(id)` ON DELETE RESTRICT |
+| `amount_interval_id` | `uuid` | NOT NULL, FK → `amount_intervals(id)` ON DELETE RESTRICT |
 | `client_id` | `uuid` | NOT NULL, FK → `clients(id)` ON DELETE CASCADE |
 | `user_id` | `uuid` | NOT NULL, FK → `auth.users(id)` ON DELETE CASCADE |
 
@@ -199,16 +231,18 @@ Supabase also manages **`auth.users`** (and related auth schema tables). This ap
 | `status` | `text` | NOT NULL, default `'planned'`; allowed: `planned`, `invoiced`, `paid` |
 | `created_at` | `timestamptz` | NOT NULL, default `now()` |
 
-### `public.billing_items`
+### `public.billing_line_items`
+
+Line items on a concrete billing document (formerly `billing_items`).
 
 | Column | Type | Notes |
 |--------|------|--------|
 | `id` | `uuid` | PK, default `gen_random_uuid()` |
 | `billing_id` | `uuid` | NOT NULL, FK → `billings(id)` ON DELETE CASCADE |
-| `payment_id` | `uuid` | NOT NULL, FK → `payments(id)` ON DELETE CASCADE |
+| `billing_item_id` | `uuid` | NOT NULL, FK → `billing_items(id)` ON DELETE CASCADE |
 | `amount_at_time` | `numeric(14,2)` | NOT NULL, CHECK `>= 0` |
 
-Unique constraint: `(billing_id, payment_id)`.
+Unique constraint: `(billing_id, billing_item_id)`.
 
 ### Database functions and triggers (not tables)
 

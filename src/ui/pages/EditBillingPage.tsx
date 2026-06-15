@@ -4,7 +4,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
 import { useClients } from '@/hooks/useClients'
-import { usePayments, type PaymentRow } from '@/hooks/usePayments'
+import { useBillingItems, type BillingItemRow } from '@/hooks/useBillingItems'
+import { useBilledRecords } from '@/hooks/useBilledRecords'
+import {
+  draftCoveredStartsForItem,
+  expandLinesForBillingItem,
+  isItemDueOnBillingDate,
+  labelSuffixForCoveredStart,
+} from '@/utils/billingSchedule'
 import { AddBillingItemModal } from '@/ui/components/AddBillingItemModal'
 import { BillingItemsSection, type DraftBillingItem } from '@/ui/components/BillingItemsSection'
 import { SelectField } from '@/ui/components/SelectField'
@@ -19,7 +26,8 @@ export function EditBillingPage() {
   const { user } = useAuth()
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
-  const { payments: availablePayments } = usePayments(userId, isSuperadmin, { onlyActive: true })
+  const { billingItems: availableBillingItems } = useBillingItems(userId, isSuperadmin, { onlyActive: true })
+  const { billedRecords } = useBilledRecords(userId, isSuperadmin)
   const { clients } = useClients(userId, isSuperadmin)
 
   const locale = localeForIntl(i18n.language)
@@ -38,10 +46,24 @@ export function EditBillingPage() {
   const [error, setError] = useState<string | null>(null)
 
   const isPlanned = status === 'planned'
-  const addedPaymentIds = useMemo(() => new Set(items.map((i) => i.payment_id)), [items])
-  const paymentsForAdd = useMemo(
-    () => availablePayments.filter((p) => p.client_id === clientId && !addedPaymentIds.has(p.id)),
-    [availablePayments, clientId, addedPaymentIds],
+  const clientCycleSlug = clients.find((c) => c.id === clientId)?.client_billing_cycle_slug ?? 'monthly'
+
+  const billingItemsForAdd = useMemo(
+    () =>
+      availableBillingItems.filter(
+        (p) =>
+          p.client_id === clientId &&
+          isItemDueOnBillingDate(
+            billingDate,
+            p.valid_from,
+            p.billing_item_period_slug,
+            clientCycleSlug,
+            p.id,
+            billedRecords,
+            draftCoveredStartsForItem(items, p.id),
+          ),
+      ),
+    [availableBillingItems, clientId, billingDate, billedRecords, clientCycleSlug, items],
   )
 
   const total = items.reduce((sum, i) => sum + Number(i.amount_at_time ?? 0), 0)
@@ -75,8 +97,8 @@ export function EditBillingPage() {
       }
 
       const { data: itemRows, error: itemsErr } = await supabase
-        .from('billing_items')
-        .select('id, payment_id, amount_at_time')
+        .from('billing_line_items')
+        .select('id, billing_item_id, amount_at_time, covered_period_start')
         .eq('billing_id', billingId)
 
       if (cancelled) return
@@ -89,8 +111,11 @@ export function EditBillingPage() {
       const noDesc = t('dashboard.noDescription')
       const mapped: DraftBillingItem[] = (itemRows ?? []).map((it) => ({
         id: it.id,
-        payment_id: it.payment_id,
+        billing_item_id: it.billing_item_id,
         amount_at_time: Number(it.amount_at_time ?? 0),
+        covered_period_start: it.covered_period_start
+          ? String(it.covered_period_start).slice(0, 10)
+          : null,
         description: noDesc,
       }))
 
@@ -115,31 +140,53 @@ export function EditBillingPage() {
     const noDesc = t('dashboard.noDescription')
     setItems((prev) =>
       prev.map((item) => {
-        const payment = availablePayments.find((p) => p.id === item.payment_id)
-        if (!payment) return item
+        const billingItem = availableBillingItems.find((p) => p.id === item.billing_item_id)
+        if (!billingItem) return item
+        const baseDesc = billingItem.description || noDesc
+        const description = item.covered_period_start
+          ? t('createBilling.linePeriodLabel', {
+              description: baseDesc,
+              period: labelSuffixForCoveredStart(item.covered_period_start, billingItem.billing_item_period_slug),
+            })
+          : baseDesc
         return {
           ...item,
-          description: payment.description || noDesc,
-          payment,
+          description,
+          billingItem,
         }
       }),
     )
-  }, [availablePayments, loading, t])
+  }, [availableBillingItems, loading, t])
 
-  const handleAddPayment = (payment: PaymentRow) => {
+  const handleAddBillingItem = (billingItem: BillingItemRow) => {
+    const baseDesc = billingItem.description?.trim() || t('dashboard.noDescription')
+    const exclude = draftCoveredStartsForItem(items, billingItem.id)
+    const lines = expandLinesForBillingItem(
+      billingItem.amount,
+      billingItem.amount_interval_slug,
+      billingItem.billing_item_period_slug,
+      billingItem.valid_from,
+      billingDate,
+      clientCycleSlug,
+      billingItem.id,
+      billedRecords,
+      exclude,
+    )
+
     setItems((prev) => [
       ...prev,
-      {
-        id: `new:${payment.id}`,
-        payment_id: payment.id,
-        amount_at_time: Number(payment.billing_amount ?? 0),
-        description: payment.description || t('dashboard.noDescription'),
-        payment,
-      },
+      ...lines.map((line) => ({
+        id: `new:${billingItem.id}:${line.coveredPeriodStart}`,
+        billing_item_id: billingItem.id,
+        covered_period_start: line.coveredPeriodStart,
+        amount_at_time: line.amount,
+        description: t('createBilling.linePeriodLabel', { description: baseDesc, period: line.labelSuffix }),
+        billingItem,
+      })),
     ])
   }
 
-  const handleRemoveItem = (itemId: string, paymentId: string) => {
+  const handleRemoveItem = (itemId: string, _billingItemId: string) => {
     if (!itemId.startsWith('new:')) setDeletedItemIds((prev) => [...prev, itemId])
     setItems((prev) => prev.filter((i) => i.id !== itemId))
   }
@@ -171,7 +218,7 @@ export function EditBillingPage() {
     }
 
     if (deletedItemIds.length) {
-      const { error: delErr } = await supabase.from('billing_items').delete().in('id', deletedItemIds)
+      const { error: delErr } = await supabase.from('billing_line_items').delete().in('id', deletedItemIds)
       if (delErr) {
         setSubmitting(false)
         setError(delErr.message)
@@ -181,10 +228,11 @@ export function EditBillingPage() {
 
     for (const item of items) {
       if (item.id.startsWith('new:')) {
-        const { error: insErr } = await supabase.from('billing_items').insert({
+        const { error: insErr } = await supabase.from('billing_line_items').insert({
           billing_id: billingId,
-          payment_id: item.payment_id,
+          billing_item_id: item.billing_item_id,
           amount_at_time: Number(item.amount_at_time ?? 0),
+          covered_period_start: item.covered_period_start ?? null,
         })
         if (insErr) {
           setSubmitting(false)
@@ -193,7 +241,7 @@ export function EditBillingPage() {
         }
       } else {
         const { error: updErr } = await supabase
-          .from('billing_items')
+          .from('billing_line_items')
           .update({ amount_at_time: Number(item.amount_at_time ?? 0) })
           .eq('id', item.id)
         if (updErr) {
@@ -232,7 +280,7 @@ export function EditBillingPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-300">{t('createBilling.client')}</label>
-              <div className="rounded-xl bg-slate-800/30 px-4 py-2.5 text-sm text-slate-300 ring-1 ring-slate-700">{clientName}</div>
+              <div className="form-readonly">{clientName}</div>
             </div>
             <div>
               <label htmlFor="edit-billing-title" className="mb-1.5 block text-sm font-medium text-slate-300">
@@ -243,7 +291,7 @@ export function EditBillingPage() {
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-xl border-0 bg-slate-800/50 px-4 py-2.5 text-slate-100 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
+                className="form-input"
                 disabled={submitting}
               />
             </div>
@@ -256,7 +304,7 @@ export function EditBillingPage() {
                 type="date"
                 value={billingDate}
                 onChange={(e) => setBillingDate(e.target.value)}
-                className="w-full rounded-xl border-0 bg-slate-800/50 px-4 py-2.5 text-slate-100 ring-1 ring-slate-700 focus:ring-2 focus:ring-slate-500"
+                className="form-input"
                 disabled={submitting}
               />
             </div>
@@ -291,11 +339,7 @@ export function EditBillingPage() {
             >
               {t('common.cancel')}
             </Link>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-primary-gold"
-            >
+            <button type="submit" disabled={submitting} className="btn-primary-gold">
               {submitting ? t('common.saving') : t('editBillingPage.saveChanges')}
             </button>
           </div>
@@ -305,8 +349,8 @@ export function EditBillingPage() {
       <AddBillingItemModal
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        payments={paymentsForAdd}
-        onAdd={handleAddPayment}
+        billingItems={billingItemsForAdd}
+        onAdd={handleAddBillingItem}
       />
     </div>
   )

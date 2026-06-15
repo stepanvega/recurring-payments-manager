@@ -44,6 +44,44 @@
       transparent 52%
     );
   }
+
+  .form-control-base {
+    @apply h-10 rounded-xl border-0 bg-slate-800/50 text-sm text-slate-100 ring-1 ring-slate-700 transition;
+    @apply focus:outline-none focus:ring-2 focus:ring-slate-500;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .form-input {
+    @apply form-control-base w-full px-4 placeholder-slate-500;
+  }
+
+  .form-select-trigger {
+    @apply form-control-base flex w-full items-center justify-between gap-2 px-4 text-left;
+    @apply cursor-pointer hover:bg-slate-800/70;
+  }
+
+  .form-select-trigger-compact {
+    @apply px-3;
+  }
+
+  .form-readonly {
+    @apply form-control-base flex w-full items-center px-4 text-slate-300;
+  }
+
+  .form-segment {
+    @apply form-control-base flex p-0 ring-slate-700;
+  }
+
+  .form-segment-option {
+    @apply flex flex-1 items-center justify-center px-2 text-sm font-medium text-slate-400 transition;
+    @apply hover:text-slate-200;
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .form-segment-option-active {
+    @apply bg-slate-700 text-slate-100 ring-1 ring-inset ring-slate-600;
+  }
 }
 
 @layer utilities {

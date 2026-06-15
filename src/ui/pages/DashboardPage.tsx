@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
-import { usePayments } from '@/hooks/usePayments'
+import { useBillingItems } from '@/hooks/useBillingItems'
 import { useBillings } from '@/hooks/useBillings'
 import { useClients } from '@/hooks/useClients'
 import {
@@ -97,9 +97,9 @@ export function DashboardPage() {
   const { user } = useAuth()
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
-  const { payments: allPayments, loading: loadingPayments, error: paymentsError } = usePayments(userId, isSuperadmin)
-  const payments = useMemo(() => allPayments.filter((p) => p.is_active), [allPayments])
-  const { billings, billingItems, loading: loadingBillings, error: billingsError } = useBillings(userId, isSuperadmin)
+  const { billingItems: allBillingItems, loading: loadingBillingItems, error: billingItemsError } = useBillingItems(userId, isSuperadmin)
+  const billingItems = useMemo(() => allBillingItems.filter((p) => p.is_active), [allBillingItems])
+  const { billings, billingItems: billingLineItems, loading: loadingBillings, error: billingsError } = useBillings(userId, isSuperadmin)
   const { clients, loading: loadingClients, error: clientsError } = useClients(userId, isSuperadmin)
 
   const locale = localeForIntl(i18n.language)
@@ -107,30 +107,30 @@ export function DashboardPage() {
 
   const formatAmount = (amount: number) => czk.format(amount)
 
-  const paymentIntervalMap = useMemo(() => {
+  const billingItemIntervalMap = useMemo(() => {
     const map: Record<string, string> = {}
-    for (const p of payments) {
-      if (p.interval_slug) map[p.id] = p.interval_slug
+    for (const p of billingItems) {
+      if (p.billing_item_period_slug) map[p.id] = p.billing_item_period_slug
     }
     return map
-  }, [payments])
+  }, [billingItems])
 
-  const heroTotal = useMemo(() => sumActivePaymentsTotal(payments), [payments])
+  const heroTotal = useMemo(() => sumActivePaymentsTotal(billingItems), [billingItems])
   const heroMonthlyAverage = heroTotal / 12
-  const activeCustomerCount = useMemo(() => countActivePaymentClients(payments), [payments])
+  const activeCustomerCount = useMemo(() => countActivePaymentClients(billingItems), [billingItems])
   const totalCustomerCount = clients.length
-  const activeByInterval = useMemo(() => sumActivePaymentsByInterval(payments), [payments])
+  const activeByInterval = useMemo(() => sumActivePaymentsByInterval(billingItems), [billingItems])
   const plannedByInterval = useMemo(
-    () => sumBillingsByStatusAndInterval(billings, billingItems, paymentIntervalMap, 'planned'),
-    [billings, billingItems, paymentIntervalMap],
+    () => sumBillingsByStatusAndInterval(billings, billingLineItems, billingItemIntervalMap, 'planned'),
+    [billings, billingLineItems, billingItemIntervalMap],
   )
   const invoicedByInterval = useMemo(
-    () => sumBillingsByStatusAndInterval(billings, billingItems, paymentIntervalMap, 'invoiced'),
-    [billings, billingItems, paymentIntervalMap],
+    () => sumBillingsByStatusAndInterval(billings, billingLineItems, billingItemIntervalMap, 'invoiced'),
+    [billings, billingLineItems, billingItemIntervalMap],
   )
   const paidByInterval = useMemo(
-    () => sumBillingsByStatusAndInterval(billings, billingItems, paymentIntervalMap, 'paid'),
-    [billings, billingItems, paymentIntervalMap],
+    () => sumBillingsByStatusAndInterval(billings, billingLineItems, billingItemIntervalMap, 'paid'),
+    [billings, billingLineItems, billingItemIntervalMap],
   )
 
   const intervalLabels: Record<PeriodKey, string> = {
@@ -154,12 +154,12 @@ export function DashboardPage() {
     },
   ]
 
-  const heroLoading = loadingClients || loadingPayments
+  const heroLoading = loadingClients || loadingBillingItems
   const heroPhase = heroLoading
     ? 'loading'
     : clients.length === 0
       ? 'noClients'
-      : allPayments.length === 0
+      : allBillingItems.length === 0
         ? 'noTemplates'
         : 'ready'
 
@@ -197,7 +197,7 @@ export function DashboardPage() {
               <p className="text-sm leading-relaxed text-slate-200 sm:text-base">
                 {t('dashboard.heroHasClientsNoTemplates', { count: clients.length })}
               </p>
-              <Link to="/payments/new" className={heroButtonClass}>
+              <Link to="/billing-items/new" className={heroButtonClass}>
                 {t('dashboard.heroCreatePaymentTemplate')}
               </Link>
             </>
@@ -274,14 +274,14 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {(loadingPayments || loadingBillings || loadingClients) && (
+      {(loadingBillingItems || loadingBillings || loadingClients) && (
         <div className="rounded-2xl border border-slate-800/80 bg-slate-900/25 p-6 text-sm text-slate-400 ring-1 ring-slate-800/60">
           {t('dashboard.loading')}
         </div>
       )}
-      {(paymentsError || billingsError || clientsError) && (
+      {(billingItemsError || billingsError || clientsError) && (
         <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
-          {paymentsError || billingsError || clientsError}
+          {billingItemsError || billingsError || clientsError}
         </div>
       )}
     </div>
