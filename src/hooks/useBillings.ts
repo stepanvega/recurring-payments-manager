@@ -15,9 +15,11 @@ export type BillingRow = {
 }
 
 export type BillingLineItemRow = {
+  id: string
   billing_id: string
-  billing_item_id: string
+  billing_item_id: string | null
   amount_at_time: number
+  description: string | null
 }
 
 export function useBillings(userId: string | null, isSuperadmin: boolean) {
@@ -65,7 +67,10 @@ export function useBillings(userId: string | null, isSuperadmin: boolean) {
     const ownerIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))]
 
     const [itemsRes, clientsRes, profilesRes] = await Promise.all([
-      supabase.from('billing_line_items').select('billing_id, billing_item_id, amount_at_time').in('billing_id', billingIds),
+      supabase
+        .from('billing_line_items')
+        .select('id, billing_id, billing_item_id, amount_at_time, description')
+        .in('billing_id', billingIds),
       clientIds.length ? supabase.from('clients').select('id, company_name').in('id', clientIds) : { data: [] },
       isSuperadmin && ownerIds.length
         ? supabase.from('profiles').select('id, email, full_name').in('id', ownerIds)
@@ -73,13 +78,17 @@ export function useBillings(userId: string | null, isSuperadmin: boolean) {
     ])
 
     const itemRows: BillingLineItemRow[] = ((itemsRes.data ?? []) as {
+      id: string
       billing_id: string
-      billing_item_id: string
+      billing_item_id: string | null
       amount_at_time: number
+      description: string | null
     }[]).map((item) => ({
+      id: item.id,
       billing_id: item.billing_id,
       billing_item_id: item.billing_item_id,
       amount_at_time: Number(item.amount_at_time ?? 0),
+      description: item.description,
     }))
 
     const totalByBilling: Record<string, number> = {}

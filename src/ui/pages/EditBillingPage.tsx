@@ -99,7 +99,7 @@ export function EditBillingPage() {
 
       const { data: itemRows, error: itemsErr } = await supabase
         .from('billing_line_items')
-        .select('id, billing_item_id, amount_at_time, covered_period_start')
+        .select('id, billing_item_id, amount_at_time, covered_period_start, description')
         .eq('billing_id', billingId)
 
       if (cancelled) return
@@ -110,15 +110,19 @@ export function EditBillingPage() {
       }
 
       const noDesc = t('dashboard.noDescription')
-      const mapped: DraftBillingItem[] = (itemRows ?? []).map((it) => ({
-        id: it.id,
-        billing_item_id: it.billing_item_id,
-        amount_at_time: Number(it.amount_at_time ?? 0),
-        covered_period_start: it.covered_period_start
-          ? String(it.covered_period_start).slice(0, 10)
-          : null,
-        description: noDesc,
-      }))
+      const mapped: DraftBillingItem[] = (itemRows ?? []).map((it) => {
+        const billingItemId = it.billing_item_id as string | null
+        const storedDescription = it.description ? String(it.description) : ''
+        return {
+          id: it.id,
+          billing_item_id: billingItemId,
+          amount_at_time: Number(it.amount_at_time ?? 0),
+          covered_period_start: it.covered_period_start
+            ? String(it.covered_period_start).slice(0, 10)
+            : null,
+          description: billingItemId ? noDesc : storedDescription || noDesc,
+        }
+      })
 
       const clientRow = clients.find((c) => c.id === billing.client_id)
       setClientName(clientRow?.company_name ?? 'Unknown')
@@ -141,6 +145,7 @@ export function EditBillingPage() {
     const noDesc = t('dashboard.noDescription')
     setItems((prev) =>
       prev.map((item) => {
+        if (item.billing_item_id === null) return item
         const billingItem = availableBillingItems.find((p) => p.id === item.billing_item_id)
         if (!billingItem) return item
         const baseDesc = billingItem.description || noDesc
@@ -188,6 +193,18 @@ export function EditBillingPage() {
     ])
   }
 
+  const handleAddSimpleLine = ({ description, amount }: { description: string; amount: number }) => {
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `new:simple:${crypto.randomUUID()}`,
+        billing_item_id: null,
+        amount_at_time: amount,
+        description: description.trim(),
+      },
+    ])
+  }
+
   const handleRemoveItem = (itemId: string, _billingItemId: string) => {
     if (!itemId.startsWith('new:')) setDeletedItemIds((prev) => [...prev, itemId])
     setItems((prev) => prev.filter((i) => i.id !== itemId))
@@ -200,6 +217,10 @@ export function EditBillingPage() {
         it.id === itemId ? { ...it, amount_at_time: Number.isNaN(normalized) ? 0 : normalized } : it,
       ),
     )
+  }
+
+  const handleDescriptionChange = (itemId: string, value: string) => {
+    setItems((prev) => prev.map((it) => (it.id === itemId ? { ...it, description: value } : it)))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -235,6 +256,7 @@ export function EditBillingPage() {
           billing_item_id: item.billing_item_id,
           amount_at_time: Number(item.amount_at_time ?? 0),
           covered_period_start: item.covered_period_start ?? null,
+          description: item.billing_item_id ? null : item.description.trim(),
         })
         if (insErr) {
           setSubmitting(false)
@@ -242,9 +264,15 @@ export function EditBillingPage() {
           return
         }
       } else {
+        const updatePayload = item.billing_item_id
+          ? { amount_at_time: Number(item.amount_at_time ?? 0) }
+          : {
+              amount_at_time: Number(item.amount_at_time ?? 0),
+              description: item.description.trim(),
+            }
         const { error: updErr } = await supabase
           .from('billing_line_items')
-          .update({ amount_at_time: Number(item.amount_at_time ?? 0) })
+          .update(updatePayload)
           .eq('id', item.id)
         if (updErr) {
           setSubmitting(false)
@@ -332,6 +360,7 @@ export function EditBillingPage() {
             onRemove={handleRemoveItem}
             onAddClick={() => setAddModalOpen(true)}
             onAmountChange={isPlanned ? handleAmountChange : undefined}
+            onDescriptionChange={isPlanned ? handleDescriptionChange : undefined}
           />
 
           <div className="flex justify-end gap-2">
@@ -352,7 +381,8 @@ export function EditBillingPage() {
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         billingItems={billingItemsForAdd}
-        onAdd={handleAddBillingItem}
+        onAddRecurring={handleAddBillingItem}
+        onAddSimple={handleAddSimpleLine}
       />
     </div>
   )

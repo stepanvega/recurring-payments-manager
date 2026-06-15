@@ -62,7 +62,7 @@ export type BillingForSummary = {
 
 export type BillingLineItemForSummary = {
   billing_id: string
-  billing_item_id: string
+  billing_item_id: string | null
   amount_at_time: number
 }
 
@@ -83,6 +83,7 @@ export function sumBillingsByStatusAndInterval(
     if (billing.status !== status) continue
     const billingItems = itemsByBilling[billing.id] ?? []
     for (const item of billingItems) {
+      if (!item.billing_item_id) continue
       const slug = billingItemIntervalMap[item.billing_item_id] as IntervalSlug | undefined
       if (!slug) continue
       const period = PERIOD_BY_INTERVAL[slug]

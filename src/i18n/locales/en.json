@@ -153,7 +153,8 @@
     "plannedBadge": "Planned",
     "emptyFiltered": "No billings match the selected filters.",
     "lineItems": "Line items",
-    "lineItemsCount": "{{count}} line items"
+    "lineItemsCount": "{{count}} line items",
+    "simpleLineItem": "Simple line item"
   },
   "createBillingPage": {
     "title": "Create new billing",
@@ -185,7 +186,12 @@
     "errorAmount": "Enter a valid amount.",
     "errorFields": "Fill in type, amount interval, billing period, client, and valid from.",
     "errorValidToRequired": "Enter a valid to date or enable unlimited validity.",
-    "errorValidToBeforeFrom": "Valid to must be on or after valid from."
+    "errorValidToBeforeFrom": "Valid to must be on or after valid from.",
+    "tabRecurring": "Recurring",
+    "tabSimple": "Simple",
+    "simpleName": "Name",
+    "simpleAmount": "Amount (CZK)",
+    "errorSimpleFields": "Enter a name and valid amount."
   },
   "editBillingItemModal": {
     "title": "Edit billing template",

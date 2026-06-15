@@ -100,9 +100,14 @@ CREATE INDEX billings_client_id_idx ON public.billings (client_id);
 CREATE TABLE public.billing_line_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   billing_id uuid NOT NULL REFERENCES public.billings (id) ON DELETE CASCADE,
-  billing_item_id uuid NOT NULL REFERENCES public.billing_items (id) ON DELETE CASCADE,
+  billing_item_id uuid REFERENCES public.billing_items (id) ON DELETE CASCADE,
   amount_at_time numeric(14, 2) NOT NULL CHECK (amount_at_time >= 0),
-  covered_period_start date
+  covered_period_start date,
+  description text,
+  CONSTRAINT billing_line_items_recurring_or_simple_chk CHECK (
+    billing_item_id IS NOT NULL
+    OR (description IS NOT NULL AND btrim(description) <> '')
+  )
 );
 
 CREATE UNIQUE INDEX billing_line_items_billing_item_period_uidx
