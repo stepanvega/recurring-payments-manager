@@ -274,6 +274,17 @@
     "colType": "Type",
     "colAmount": "Billing amount"
   },
+  "deleteClientModal": {
+    "title": "Delete client?",
+    "simpleMessage": "Delete {{name}}? This cannot be undone.",
+    "warningIntro": "{{name}} has related billing data:",
+    "billingsCount": "{{count}} billings",
+    "billingsCount_one": "{{count}} billing",
+    "templatesCount": "{{count}} billing templates",
+    "templatesCount_one": "{{count}} billing template",
+    "cascadeWarning": "Deleting this client will permanently remove all related billings and billing templates.",
+    "loadingCounts": "Checking related data…"
+  },
   "addPaymentModal": {
     "title": "Add payment",
     "amountCzk": "Amount (CZK)",

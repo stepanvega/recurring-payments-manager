@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
@@ -6,6 +6,7 @@ import { useClients } from '@/hooks/useClients'
 import { useClientBillingCycles } from '@/hooks/useIntervalCatalogs'
 import { useBillingItems } from '@/hooks/useBillingItems'
 import { AddClientModal } from '@/ui/components/AddClientModal'
+import { DeleteClientModal } from '@/ui/components/DeleteClientModal'
 import { SegmentField } from '@/ui/components/SegmentField'
 import { supabase } from '@/supabaseClient'
 import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
@@ -55,6 +56,11 @@ export function ClientsPage() {
   )
   const { options: clientBillingCycles } = useClientBillingCycles()
   const [addModalOpen, setAddModalOpen] = useState(false)
+  const [deleteModalClient, setDeleteModalClient] = useState<{ id: string; companyName: string } | null>(null)
+  const [deleteBillingsCount, setDeleteBillingsCount] = useState(0)
+  const [deleteBillingItemsCount, setDeleteBillingItemsCount] = useState(0)
+  const [loadingDeleteCounts, setLoadingDeleteCounts] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [expandedClientId, setExpandedClientId] = useState<string | null>(null)
   const [deletingClientId, setDeletingClientId] = useState<string | null>(null)
   const [savingBillingCycleId, setSavingBillingCycleId] = useState<string | null>(null)
@@ -70,22 +76,80 @@ export function ClientsPage() {
     [clientBillingCycles, t],
   )
 
-  const handleDeleteClient = async (clientId: string) => {
-    const ok = window.confirm(t('clientsPage.deleteConfirm'))
-    if (!ok) return
-    setDeletingClientId(clientId)
-    let query = supabase.from('clients').delete().eq('id', clientId)
-    if (!isSuperadmin) {
-      if (!userId) return
-      query = query.eq('user_id', userId)
+  useEffect(() => {
+    if (!deleteModalClient || !userId) return
+
+    let cancelled = false
+    setLoadingDeleteCounts(true)
+    setDeleteBillingsCount(0)
+    setDeleteBillingItemsCount(0)
+    setDeleteError(null)
+
+    void (async () => {
+      let billingsQuery = supabase
+        .from('billings')
+        .select('id', { count: 'exact', head: true })
+        .eq('client_id', deleteModalClient.id)
+      let billingItemsQuery = supabase
+        .from('billing_items')
+        .select('id', { count: 'exact', head: true })
+        .eq('client_id', deleteModalClient.id)
+
+      if (!isSuperadmin) {
+        billingsQuery = billingsQuery.eq('user_id', userId)
+        billingItemsQuery = billingItemsQuery.eq('user_id', userId)
+      }
+
+      const [billingsRes, billingItemsRes] = await Promise.all([billingsQuery, billingItemsQuery])
+
+      if (cancelled) return
+
+      if (billingsRes.error || billingItemsRes.error) {
+        setDeleteError(billingsRes.error?.message ?? billingItemsRes.error?.message ?? null)
+        setLoadingDeleteCounts(false)
+        return
+      }
+
+      setDeleteBillingsCount(billingsRes.count ?? 0)
+      setDeleteBillingItemsCount(billingItemsRes.count ?? 0)
+      setLoadingDeleteCounts(false)
+    })()
+
+    return () => {
+      cancelled = true
     }
-    const { error: deleteError } = await query
+  }, [deleteModalClient, isSuperadmin, userId])
+
+  const openDeleteModal = (clientId: string, companyName: string) => {
+    setDeleteModalClient({ id: clientId, companyName })
+  }
+
+  const closeDeleteModal = () => {
+    if (deletingClientId) return
+    setDeleteModalClient(null)
+    setDeleteError(null)
+    setLoadingDeleteCounts(false)
+  }
+
+  const handleConfirmDeleteClient = async () => {
+    if (!deleteModalClient || !userId) return
+
+    setDeletingClientId(deleteModalClient.id)
+    setDeleteError(null)
+
+    let query = supabase.from('clients').delete().eq('id', deleteModalClient.id)
+    if (!isSuperadmin) query = query.eq('user_id', userId)
+
+    const { error: deleteErr } = await query
     setDeletingClientId(null)
-    if (deleteError) {
-      window.alert(deleteError.message)
+
+    if (deleteErr) {
+      setDeleteError(deleteErr.message)
       return
     }
-    setExpandedClientId((id) => (id === clientId ? null : id))
+
+    setExpandedClientId((id) => (id === deleteModalClient.id ? null : id))
+    setDeleteModalClient(null)
     refetch()
   }
 
@@ -222,8 +286,8 @@ export function ClientsPage() {
                       </h3>
                       <button
                         type="button"
-                        onClick={() => handleDeleteClient(row.id)}
-                        disabled={deletingClientId === row.id}
+                        onClick={() => openDeleteModal(row.id, row.company_name)}
+                        disabled={deletingClientId === row.id || deleteModalClient?.id === row.id}
                         className="rounded-lg border border-rose-700/70 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
                       >
                         {deletingClientId === row.id ? t('common.deleting') : t('clientsPage.deleteClient')}
@@ -268,6 +332,18 @@ export function ClientsPage() {
         onClose={() => setAddModalOpen(false)}
         userId={userId}
         onSuccess={refetch}
+      />
+
+      <DeleteClientModal
+        isOpen={deleteModalClient !== null}
+        onClose={closeDeleteModal}
+        clientName={deleteModalClient?.companyName ?? ''}
+        billingsCount={deleteBillingsCount}
+        billingItemsCount={deleteBillingItemsCount}
+        loadingCounts={loadingDeleteCounts}
+        deleting={deletingClientId !== null}
+        deleteError={deleteError}
+        onConfirm={handleConfirmDeleteClient}
       />
     </div>
   )
