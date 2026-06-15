@@ -121,7 +121,13 @@
     "metaNextDue": "Next due",
     "metaActive": "Active",
     "periodCoverage": "Billing period",
-    "periodCoverageYear": "{{year}} coverage"
+    "periodCoverageYear": "{{year}} coverage",
+    "coverageLegend": "Coverage",
+    "coverageBilled": "Billed",
+    "coveragePlanned": "Planned",
+    "coverageMissed": "Missed",
+    "coverageFuture": "Upcoming",
+    "coverageInactive": "Inactive"
   },
   "createBillingItemPage": {
     "title": "Create new billing template",

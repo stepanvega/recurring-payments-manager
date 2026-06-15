@@ -15,6 +15,8 @@ export type BilledRecord = {
   covered_period_start?: string | null
 }
 
+export type SlotCoverageStatus = 'inactive' | 'billed' | 'future' | 'planned' | 'missed'
+
 export type PeriodSlot = {
   key: string
   label: string
@@ -22,6 +24,7 @@ export type PeriodSlot = {
   end: string
   active: boolean
   billed: boolean
+  status: SlotCoverageStatus
 }
 
 export type ValidityRange = {
@@ -79,6 +82,7 @@ function buildMonthSlotsForYear(year: number, range: ValidityRange): PeriodSlot[
       end,
       active: false,
       billed: false,
+      status: 'inactive',
     }
     slot.active = isSlotWithinValidity(slot, range)
     slots.push(slot)
@@ -103,6 +107,7 @@ function buildQuarterSlotsForYear(year: number, range: ValidityRange): PeriodSlo
       end,
       active: false,
       billed: false,
+      status: 'inactive',
     }
     slot.active = isSlotWithinValidity(slot, range)
     return slot
@@ -119,6 +124,7 @@ function buildAnnualSlotForYear(year: number, range: ValidityRange): PeriodSlot[
     end,
     active: false,
     billed: false,
+    status: 'inactive',
   }
   slot.active = isSlotWithinValidity(slot, range)
   return [slot]
@@ -128,6 +134,71 @@ function buildSlotsForYear(year: number, periodSlug: CanonicalIntervalSlug, rang
   if (periodSlug === 'monthly') return buildMonthSlotsForYear(year, range)
   if (periodSlug === 'quartely') return buildQuarterSlotsForYear(year, range)
   return buildAnnualSlotForYear(year, range)
+}
+
+function candidateBillingDatesAfterSlotEnd(slotEnd: string, maxMonths = 36): string[] {
+  const end = parseIsoDate(slotEnd)
+  const dates: string[] = []
+  let current = new Date(end.getFullYear(), end.getMonth() + 1, 1)
+  for (let i = 0; i < maxMonths; i++) {
+    dates.push(isoDate(current.getFullYear(), current.getMonth() + 1, 1))
+    current = new Date(current.getFullYear(), current.getMonth() + 1, 1)
+  }
+  return dates
+}
+
+export function isSlotDueOnBillingDate(
+  billingDate: string,
+  slot: PeriodSlot,
+  itemPeriodSlug: string | null | undefined,
+  clientCycleSlug: string | null | undefined,
+  range: ValidityRange,
+): boolean {
+  if (!isSlotBillable(slot, range)) return false
+  if (compareIso(billingDate, slot.end) <= 0) return false
+
+  const itemSlug = canonicalIntervalSlug(itemPeriodSlug)
+  const clientSlug = canonicalIntervalSlug(clientCycleSlug)
+  const clientMonths = MONTHS_PER_INTERVAL[clientSlug]
+  const itemMonths = MONTHS_PER_INTERVAL[itemSlug]
+
+  if (clientMonths <= itemMonths) {
+    const target = billedPeriodForBillingDate(billingDate, itemSlug, range)
+    return target?.key === slot.key
+  }
+
+  const clientWindow = billedPeriodForBillingDate(billingDate, clientSlug, UNBOUNDED_VALIDITY)
+  if (!clientWindow) return false
+  const covered = itemSlotsInRange(clientWindow.start, clientWindow.end, itemSlug, range)
+  return covered.some((s) => s.key === slot.key)
+}
+
+export function firstDueBillingDateForSlot(
+  slot: PeriodSlot,
+  itemPeriodSlug: string | null | undefined,
+  clientCycleSlug: string | null | undefined,
+  range: ValidityRange,
+): string | null {
+  if (!slot.active) return null
+  for (const billingDate of candidateBillingDatesAfterSlotEnd(slot.end)) {
+    if (isSlotDueOnBillingDate(billingDate, slot, itemPeriodSlug, clientCycleSlug, range)) {
+      return billingDate
+    }
+  }
+  return null
+}
+
+export function resolveSlotCoverageStatus(
+  slot: PeriodSlot,
+  firstDueDate: string | null,
+  todayIso: string,
+): SlotCoverageStatus {
+  if (!slot.active) return 'inactive'
+  if (slot.billed) return 'billed'
+  if (compareIso(slot.end, todayIso) >= 0) return 'future'
+  if (!firstDueDate) return 'future'
+  if (compareIso(todayIso, firstDueDate) >= 0) return 'missed'
+  return 'planned'
 }
 
 /** Last completed period before billing_date (billing in Feb covers January). */
@@ -308,6 +379,24 @@ function applyBilledFlags(
   })
 }
 
+function applyCoverageStatuses(
+  slots: PeriodSlot[],
+  itemPeriodSlug: CanonicalIntervalSlug,
+  clientCycleSlug: string | null | undefined,
+  range: ValidityRange,
+  todayIso: string,
+): PeriodSlot[] {
+  return slots.map((slot) => {
+    const firstDueDate = slot.active
+      ? firstDueBillingDateForSlot(slot, itemPeriodSlug, clientCycleSlug, range)
+      : null
+    return {
+      ...slot,
+      status: resolveSlotCoverageStatus(slot, firstDueDate, todayIso),
+    }
+  })
+}
+
 export function slotsForCalendarYear(
   year: number,
   periodSlug: string | null | undefined,
@@ -315,11 +404,14 @@ export function slotsForCalendarYear(
   validTo: string | null | undefined,
   billingItemId: string,
   billed: BilledRecord[],
+  clientCycleSlug: string | null | undefined,
+  todayIso = new Date().toISOString().slice(0, 10),
 ): PeriodSlot[] {
   const slug = canonicalIntervalSlug(periodSlug)
   const range: ValidityRange = { validFrom, validTo }
   const slots = buildSlotsForYear(year, slug, range)
-  return applyBilledFlags(slots, billingItemId, billed, slug, range)
+  const withBilled = applyBilledFlags(slots, billingItemId, billed, slug, range)
+  return applyCoverageStatuses(withBilled, slug, clientCycleSlug, range, todayIso)
 }
 
 function iterateSlotsFromValidFrom(
