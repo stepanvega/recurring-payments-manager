@@ -10,7 +10,7 @@ import { useElasticNavOffset } from '@/ui/hooks/useElasticNavOffset'
 const NAV_ROUTES = [
   { to: '/dashboard', labelKey: 'nav.dashboard', descKey: 'nav.dashboardDesc', iconName: 'dashboard_customize' },
   { to: '/clients', labelKey: 'nav.clients', descKey: 'nav.clientsDesc', iconName: 'corporate_fare' },
-  { to: '/payments', labelKey: 'nav.payments', descKey: 'nav.paymentsDesc', iconName: 'payments' },
+  { to: '/billing-items', labelKey: 'nav.billingItems', descKey: 'nav.billingItemsDesc', iconName: 'payments' },
   { to: '/billings', labelKey: 'nav.billings', descKey: 'nav.billingsDesc', iconName: 'receipt_long' },
 ] as const
 

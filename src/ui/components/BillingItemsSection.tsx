@@ -2,22 +2,23 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '@/components/common/Icon'
 import { localeForIntl } from '@/i18n/locale'
-import type { PaymentRow } from '@/hooks/usePayments'
-import { billingLineBreakdown } from '@/utils/paymentAmount'
+import type { BillingItemRow } from '@/hooks/useBillingItems'
+import { chargeBreakdown } from '@/utils/billingSchedule'
 
 export type DraftBillingItem = {
   id: string
-  payment_id: string
+  billing_item_id: string
   amount_at_time: number
   description: string
-  payment?: PaymentRow
+  covered_period_start?: string | null
+  billingItem?: BillingItemRow
 }
 
 type BillingItemsSectionProps = {
   items: DraftBillingItem[]
   totalFormatted: string
   canEdit: boolean
-  onRemove: (itemId: string, paymentId: string) => void
+  onRemove: (itemId: string, billingItemId: string) => void
   onAddClick: () => void
   onAmountChange?: (itemId: string, value: string) => void
   itemsTitle?: string
@@ -45,9 +46,9 @@ export function BillingItemsSection({
   const addLabel = addNewItemLabel ?? t('createBillingPage.addNewItem')
 
   const formatCalculationLine = (item: DraftBillingItem): string | null => {
-    const p = item.payment
+    const p = item.billingItem
     if (!p) return null
-    const breakdown = billingLineBreakdown(p.amount, p.amount_interval_slug, p.interval_slug)
+    const breakdown = chargeBreakdown(p.amount, p.amount_interval_slug, p.billing_item_period_slug)
     if (breakdown.count <= 1) return null
     return t('createBilling.amountBreakdown', {
       count: breakdown.count,
@@ -89,7 +90,7 @@ export function BillingItemsSection({
                   {canEdit && (
                     <button
                       type="button"
-                      onClick={() => onRemove(item.id, item.payment_id)}
+                      onClick={() => onRemove(item.id, item.billing_item_id)}
                       className="shrink-0 rounded-lg px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/10"
                     >
                       {t('common.remove')}

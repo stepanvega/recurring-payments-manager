@@ -8,7 +8,7 @@ export type CatalogOption = {
   sort_order: number
 }
 
-export function usePaymentTypes() {
+export function useBillingItemTypes() {
   const [options, setOptions] = useState<CatalogOption[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -18,7 +18,7 @@ export function usePaymentTypes() {
     setError(null)
 
     const { data, error } = await supabase
-      .from('payment_types')
+      .from('billing_item_types')
       .select('id,slug,label,sort_order')
       .order('sort_order', { ascending: true, nullsFirst: false })
       .order('label', { ascending: true })
@@ -55,4 +55,3 @@ export function usePaymentTypes() {
 
   return { options, loading, error, refetch }
 }
-

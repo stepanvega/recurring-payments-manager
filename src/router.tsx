@@ -1,9 +1,9 @@
 import React from 'react'
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter, Navigate, useParams } from 'react-router-dom'
 import { AppLayout } from '@/ui/layout/AppLayout'
-import { OverviewPage } from '@/ui/pages/OverviewPage'
-import { CreatePaymentPage } from '@/ui/pages/CreatePaymentPage'
-import { EditPaymentPage } from '@/ui/pages/EditPaymentPage'
+import { BillingItemsPage } from '@/ui/pages/BillingItemsPage'
+import { CreateBillingItemPage } from '@/ui/pages/CreateBillingItemPage'
+import { EditBillingItemPage } from '@/ui/pages/EditBillingItemPage'
 import { DashboardPage } from '@/ui/pages/DashboardPage'
 import { NotFoundPage } from '@/ui/pages/NotFoundPage'
 import { ClientsPage } from '@/ui/pages/ClientsPage'
@@ -18,6 +18,11 @@ import { AuthPage } from '@/ui/pages/AuthPage'
 import { RequireAuth } from '@/ui/routing/RequireAuth'
 import { RequireSuperadmin } from '@/ui/routing/RequireSuperadmin'
 
+function RedirectPaymentEdit() {
+  const { id } = useParams<{ id: string }>()
+  return <Navigate to={`/billing-items/${id}/edit`} replace />
+}
+
 export const router = createBrowserRouter([
   { path: '/auth', element: <AuthPage /> },
   {
@@ -30,9 +35,12 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard', element: <DashboardPage /> },
-      { path: 'payments', element: <OverviewPage /> },
-      { path: 'payments/new', element: <CreatePaymentPage /> },
-      { path: 'payments/:id/edit', element: <EditPaymentPage /> },
+      { path: 'payments', element: <Navigate to="/billing-items" replace /> },
+      { path: 'payments/new', element: <Navigate to="/billing-items/new" replace /> },
+      { path: 'payments/:id/edit', element: <RedirectPaymentEdit /> },
+      { path: 'billing-items', element: <BillingItemsPage /> },
+      { path: 'billing-items/new', element: <CreateBillingItemPage /> },
+      { path: 'billing-items/:id/edit', element: <EditBillingItemPage /> },
       { path: 'clients', element: <ClientsPage /> },
       { path: 'billings', element: <BillingsPage /> },
       { path: 'billings/new', element: <CreateBillingPage /> },
@@ -56,4 +64,3 @@ export const router = createBrowserRouter([
   },
   { path: '*', element: <NotFoundPage /> },
 ])
-

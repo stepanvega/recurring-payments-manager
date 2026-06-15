@@ -16,32 +16,32 @@ export function canonicalIntervalSlug(raw: string | undefined | null): Canonical
 
 export function billingAmountMultiplier(
   amountIntervalSlug: string | undefined | null,
-  billingIntervalSlug: string | undefined | null,
+  clientBillingCycleSlug: string | undefined | null,
 ): number {
   const amountMonths = MONTHS_PER_INTERVAL[canonicalIntervalSlug(amountIntervalSlug)]
-  const billingMonths = MONTHS_PER_INTERVAL[canonicalIntervalSlug(billingIntervalSlug)]
+  const billingMonths = MONTHS_PER_INTERVAL[canonicalIntervalSlug(clientBillingCycleSlug)]
   return billingMonths / amountMonths
 }
 
 export function computeBillingAmount(
   amount: number,
   amountIntervalSlug: string | undefined | null,
-  billingIntervalSlug: string | undefined | null,
+  clientBillingCycleSlug: string | undefined | null,
 ): number {
-  const multiplier = billingAmountMultiplier(amountIntervalSlug, billingIntervalSlug)
+  const multiplier = billingAmountMultiplier(amountIntervalSlug, clientBillingCycleSlug)
   return Math.round(Number(amount ?? 0) * multiplier * 100) / 100
 }
 
 export function billingLineBreakdown(
   amount: number,
   amountIntervalSlug: string | undefined | null,
-  billingIntervalSlug: string | undefined | null,
+  clientBillingCycleSlug: string | undefined | null,
 ): { unitAmount: number; count: number; total: number } {
-  const multiplier = billingAmountMultiplier(amountIntervalSlug, billingIntervalSlug)
+  const multiplier = billingAmountMultiplier(amountIntervalSlug, clientBillingCycleSlug)
   const count = Math.max(1, Math.round(multiplier))
   const unitAmount = Number(amount ?? 0)
   if (Math.abs(multiplier - count) < 0.001) {
     return { unitAmount, count, total: Math.round(unitAmount * count * 100) / 100 }
   }
-  return { unitAmount, count: 1, total: computeBillingAmount(amount, amountIntervalSlug, billingIntervalSlug) }
+  return { unitAmount, count: 1, total: computeBillingAmount(amount, amountIntervalSlug, clientBillingCycleSlug) }
 }

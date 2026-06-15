@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '@/components/common/Icon'
 import { SuperadminSectionNav } from '@/ui/pages/SuperadminSectionNav'
 import { supabase } from '@/supabaseClient'
-import type { CatalogOption } from '@/hooks/usePaymentTypes'
-import { usePaymentTypes } from '@/hooks/usePaymentTypes'
+import type { CatalogOption } from '@/hooks/useBillingItemTypes'
+import { useBillingItemTypes } from '@/hooks/useBillingItemTypes'
 
 function slugifyLabel(label: string) {
   return label
@@ -46,11 +46,11 @@ export function SuperadminSettingsPage() {
   const [orderSaving, setOrderSaving] = useState(false)
   const [orderError, setOrderError] = useState<string | null>(null)
 
-  const { options: paymentTypes, loading, error, refetch: refetchPaymentTypes } = usePaymentTypes()
+  const { options: billingItemTypes, loading, error, refetch: refetchBillingItemTypes } = useBillingItemTypes()
 
   useEffect(() => {
-    setLocalItems([...paymentTypes])
-  }, [paymentTypes])
+    setLocalItems([...billingItemTypes])
+  }, [billingItemTypes])
 
   function startAdd() {
     setActiveAdd(true)
@@ -69,15 +69,15 @@ export function SuperadminSettingsPage() {
     setOrderSaving(true)
     setOrderError(null)
     const updates = next.map((row, i) =>
-      supabase.from('payment_types').update({ sort_order: i }).eq('id', row.id),
+      supabase.from('billing_item_types').update({ sort_order: i }).eq('id', row.id),
     )
     const results = await Promise.all(updates)
     const firstErr = results.find((r) => r.error)?.error
     if (firstErr) {
       setOrderError(firstErr.message)
-      await refetchPaymentTypes()
+      await refetchBillingItemTypes()
     } else {
-      await refetchPaymentTypes()
+      await refetchBillingItemTypes()
     }
     setOrderSaving(false)
   }
@@ -93,7 +93,7 @@ export function SuperadminSettingsPage() {
     setNewSaving(true)
     setNewError(null)
 
-    const exists = paymentTypes.some((o) => o.slug.toLowerCase() === slug.toLowerCase())
+    const exists = billingItemTypes.some((o) => o.slug.toLowerCase() === slug.toLowerCase())
     if (exists) {
       setNewError(t('superadmin.optionExists'))
       setNewSaving(false)
@@ -103,14 +103,14 @@ export function SuperadminSettingsPage() {
     const maxOrder = localItems.reduce((m, o) => Math.max(m, o.sort_order), -1)
     const sort_order = maxOrder + 1
 
-    const { error: insertError } = await supabase.from('payment_types').insert({ slug, label: labelTrimmed, sort_order })
+    const { error: insertError } = await supabase.from('billing_item_types').insert({ slug, label: labelTrimmed, sort_order })
     if (insertError) {
       setNewError(insertError.message)
       setNewSaving(false)
       return
     }
 
-    await refetchPaymentTypes()
+    await refetchBillingItemTypes()
     cancelAdd()
   }
 
@@ -126,7 +126,7 @@ export function SuperadminSettingsPage() {
     setRowErrorById((prev) => ({ ...prev, [option.id]: null }))
 
     const { error: updateError } = await supabase
-      .from('payment_types')
+      .from('billing_item_types')
       .update({ label: nextLabel, slug: nextSlug })
       .eq('id', option.id)
 
@@ -136,7 +136,7 @@ export function SuperadminSettingsPage() {
       return
     }
 
-    await refetchPaymentTypes()
+    await refetchBillingItemTypes()
     setRowSavingById((prev) => ({ ...prev, [option.id]: false }))
   }
 

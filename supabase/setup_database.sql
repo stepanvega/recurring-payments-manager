@@ -37,16 +37,22 @@ CREATE TABLE public.profiles (
   role text NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'superadmin'))
 );
 
-CREATE TABLE public.payment_types (
+CREATE TABLE public.billing_item_types (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
   label text NOT NULL,
   sort_order integer NOT NULL DEFAULT 0
 );
 
-CREATE INDEX payment_types_sort_order_idx ON public.payment_types (sort_order);
+CREATE INDEX billing_item_types_sort_order_idx ON public.billing_item_types (sort_order);
 
-CREATE TABLE public.payment_intervals (
+CREATE TABLE public.client_billing_cycles (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL UNIQUE,
+  label text NOT NULL
+);
+
+CREATE TABLE public.amount_intervals (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
   label text NOT NULL
@@ -55,26 +61,27 @@ CREATE TABLE public.payment_intervals (
 CREATE TABLE public.clients (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_name text NOT NULL,
+  client_billing_cycle uuid NOT NULL REFERENCES public.client_billing_cycles (id) ON DELETE RESTRICT,
   user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE
 );
 
 CREATE INDEX clients_user_id_idx ON public.clients (user_id);
 
-CREATE TABLE public.payments (
+CREATE TABLE public.billing_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   amount numeric(14, 2) NOT NULL CHECK (amount > 0),
   description text,
   is_active boolean NOT NULL DEFAULT true,
   valid_from date NOT NULL,
-  type_id uuid NOT NULL REFERENCES public.payment_types (id) ON DELETE RESTRICT,
-  interval_id uuid NOT NULL REFERENCES public.payment_intervals (id) ON DELETE RESTRICT,
-  amount_interval_id uuid NOT NULL REFERENCES public.payment_intervals (id) ON DELETE RESTRICT,
+  billing_item_type_id uuid NOT NULL REFERENCES public.billing_item_types (id) ON DELETE RESTRICT,
+  amount_interval_id uuid NOT NULL REFERENCES public.amount_intervals (id) ON DELETE RESTRICT,
+  billing_item_period_id uuid NOT NULL REFERENCES public.amount_intervals (id) ON DELETE RESTRICT,
   client_id uuid NOT NULL REFERENCES public.clients (id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE
 );
 
-CREATE INDEX payments_user_id_idx ON public.payments (user_id);
-CREATE INDEX payments_client_id_idx ON public.payments (client_id);
+CREATE INDEX billing_items_user_id_idx ON public.billing_items (user_id);
+CREATE INDEX billing_items_client_id_idx ON public.billing_items (client_id);
 
 CREATE TABLE public.billings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -89,16 +96,30 @@ CREATE TABLE public.billings (
 CREATE INDEX billings_user_id_idx ON public.billings (user_id);
 CREATE INDEX billings_client_id_idx ON public.billings (client_id);
 
-CREATE TABLE public.billing_items (
+CREATE TABLE public.billing_line_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   billing_id uuid NOT NULL REFERENCES public.billings (id) ON DELETE CASCADE,
-  payment_id uuid NOT NULL REFERENCES public.payments (id) ON DELETE CASCADE,
+  billing_item_id uuid NOT NULL REFERENCES public.billing_items (id) ON DELETE CASCADE,
   amount_at_time numeric(14, 2) NOT NULL CHECK (amount_at_time >= 0),
-  UNIQUE (billing_id, payment_id)
+  covered_period_start date
 );
 
-CREATE INDEX billing_items_billing_id_idx ON public.billing_items (billing_id);
-CREATE INDEX billing_items_payment_id_idx ON public.billing_items (payment_id);
+CREATE UNIQUE INDEX billing_line_items_billing_item_period_uidx
+  ON public.billing_line_items (billing_id, billing_item_id, covered_period_start)
+  WHERE covered_period_start IS NOT NULL;
+
+CREATE INDEX billing_line_items_billing_id_idx ON public.billing_line_items (billing_id);
+CREATE INDEX billing_line_items_billing_item_id_idx ON public.billing_line_items (billing_item_id);
+
+CREATE TABLE public.client_billing_cycle_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_id uuid NOT NULL REFERENCES public.clients (id) ON DELETE CASCADE,
+  client_billing_cycle uuid NOT NULL REFERENCES public.client_billing_cycles (id) ON DELETE RESTRICT,
+  effective_from date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX client_billing_cycle_history_client_id_idx ON public.client_billing_cycle_history (client_id, effective_from DESC);
 
 -- -----------------------------------------------------------------------------
 -- After sign-up: row in profiles (default role user)
@@ -159,13 +180,19 @@ CREATE TRIGGER profiles_role_guard
 -- Seed catalog (interval slugs match frontend / i18n keys)
 -- -----------------------------------------------------------------------------
 
-INSERT INTO public.payment_intervals (slug, label) VALUES
+INSERT INTO public.client_billing_cycles (slug, label) VALUES
   ('monthly', 'Monthly'),
   ('quartely', 'Quarterly'),
   ('annually', 'Annually')
 ON CONFLICT (slug) DO NOTHING;
 
-INSERT INTO public.payment_types (slug, label, sort_order) VALUES
+INSERT INTO public.amount_intervals (slug, label) VALUES
+  ('monthly', 'Monthly'),
+  ('quartely', 'Quarterly'),
+  ('annually', 'Annually')
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO public.billing_item_types (slug, label, sort_order) VALUES
   ('subscription', 'Subscription', 0),
   ('license', 'License', 1),
   ('service', 'Service', 2)
@@ -176,12 +203,14 @@ ON CONFLICT (slug) DO NOTHING;
 -- -----------------------------------------------------------------------------
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.payment_types ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.payment_intervals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.billing_item_types ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.client_billing_cycles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.amount_intervals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.clients ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.billings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.billing_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.billings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.billing_line_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.client_billing_cycle_history ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY profiles_select ON public.profiles
   FOR SELECT TO authenticated
@@ -201,24 +230,28 @@ CREATE POLICY profiles_update_superadmin ON public.profiles
   USING (public.is_superadmin())
   WITH CHECK (public.is_superadmin());
 
-CREATE POLICY payment_types_select ON public.payment_types
+CREATE POLICY billing_item_types_select ON public.billing_item_types
   FOR SELECT TO authenticated
   USING (true);
 
-CREATE POLICY payment_types_insert ON public.payment_types
+CREATE POLICY billing_item_types_insert ON public.billing_item_types
   FOR INSERT TO authenticated
   WITH CHECK (public.is_superadmin());
 
-CREATE POLICY payment_types_update ON public.payment_types
+CREATE POLICY billing_item_types_update ON public.billing_item_types
   FOR UPDATE TO authenticated
   USING (public.is_superadmin())
   WITH CHECK (public.is_superadmin());
 
-CREATE POLICY payment_types_delete ON public.payment_types
+CREATE POLICY billing_item_types_delete ON public.billing_item_types
   FOR DELETE TO authenticated
   USING (public.is_superadmin());
 
-CREATE POLICY payment_intervals_select ON public.payment_intervals
+CREATE POLICY client_billing_cycles_select ON public.client_billing_cycles
+  FOR SELECT TO authenticated
+  USING (true);
+
+CREATE POLICY amount_intervals_select ON public.amount_intervals
   FOR SELECT TO authenticated
   USING (true);
 
@@ -227,7 +260,7 @@ CREATE POLICY clients_all ON public.clients
   USING (user_id = auth.uid() OR public.is_superadmin())
   WITH CHECK (user_id = auth.uid() OR public.is_superadmin());
 
-CREATE POLICY payments_all ON public.payments
+CREATE POLICY billing_items_all ON public.billing_items
   FOR ALL TO authenticated
   USING (user_id = auth.uid() OR public.is_superadmin())
   WITH CHECK (user_id = auth.uid() OR public.is_superadmin());
@@ -237,7 +270,7 @@ CREATE POLICY billings_all ON public.billings
   USING (user_id = auth.uid() OR public.is_superadmin())
   WITH CHECK (user_id = auth.uid() OR public.is_superadmin());
 
-CREATE POLICY billing_items_all ON public.billing_items
+CREATE POLICY billing_line_items_all ON public.billing_line_items
   FOR ALL TO authenticated
   USING (
     EXISTS (
@@ -251,6 +284,23 @@ CREATE POLICY billing_items_all ON public.billing_items
       SELECT 1 FROM public.billings b
       WHERE b.id = billing_id
         AND (b.user_id = auth.uid() OR public.is_superadmin())
+    )
+  );
+
+CREATE POLICY client_billing_cycle_history_all ON public.client_billing_cycle_history
+  FOR ALL TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.clients c
+      WHERE c.id = client_id
+        AND (c.user_id = auth.uid() OR public.is_superadmin())
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.clients c
+      WHERE c.id = client_id
+        AND (c.user_id = auth.uid() OR public.is_superadmin())
     )
   );
 
@@ -288,11 +338,13 @@ GRANT EXECUTE ON FUNCTION public.delete_user_cascade(uuid) TO authenticated;
 GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.payment_types TO authenticated;
-GRANT SELECT ON public.payment_intervals TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.billing_item_types TO authenticated;
+GRANT SELECT ON public.client_billing_cycles TO authenticated;
+GRANT SELECT ON public.amount_intervals TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.clients TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.payments TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.billings TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.billing_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.billings TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.billing_line_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.client_billing_cycle_history TO authenticated;
 
 GRANT ALL ON ALL TABLES IN SCHEMA public TO postgres, service_role;

@@ -14,7 +14,7 @@ export function RequireSuperadmin({ children }: { children: React.ReactNode }) {
   }
 
   if (!hasRole('superadmin')) {
-    return <Navigate to="/payments" replace state={{ accessDenied: true }} />
+    return <Navigate to="/billing-items" replace state={{ accessDenied: true }} />
   }
 
   return <>{children}</>

@@ -3,45 +3,47 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/state/auth/AuthContext'
 import { useClients } from '@/hooks/useClients'
-import { usePaymentTypes } from '@/hooks/usePaymentTypes'
-import { usePaymentIntervals } from '@/hooks/usePaymentIntervals'
-import { PaymentFormFields, type PaymentFormValues } from '@/ui/components/PaymentFormFields'
+import { useBillingItemTypes } from '@/hooks/useBillingItemTypes'
+import { useAmountIntervals } from '@/hooks/useIntervalCatalogs'
+import { BillingItemFormFields, type BillingItemFormValues } from '@/ui/components/BillingItemFormFields'
 import { supabase } from '@/supabaseClient'
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
-export function CreatePaymentPage() {
+export function CreateBillingItemPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { user } = useAuth()
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
   const { clients } = useClients(userId, isSuperadmin)
-  const { options: paymentTypes } = usePaymentTypes()
-  const { options: paymentIntervals } = usePaymentIntervals()
+  const { options: billingItemTypes } = useBillingItemTypes()
+  const { options: amountIntervals } = useAmountIntervals()
 
-  const [values, setValues] = useState<PaymentFormValues>({
+  const [values, setValues] = useState<BillingItemFormValues>({
     amount: '',
     amountIntervalId: '',
+    billingItemPeriodId: '',
     description: '',
     isActive: true,
     validFrom: todayIso(),
-    typeId: '',
-    intervalId: '',
+    billingItemTypeId: '',
     clientId: '',
   })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (values.amountIntervalId) return
+    if (values.amountIntervalId && values.billingItemPeriodId) return
+    const monthlyId = amountIntervals.find((iv) => iv.slug === 'monthly')?.id ?? amountIntervals[0]?.id ?? ''
     setValues((prev) => ({
       ...prev,
-      amountIntervalId: paymentIntervals.find((iv) => iv.slug === 'monthly')?.id ?? paymentIntervals[0]?.id ?? '',
+      amountIntervalId: prev.amountIntervalId || monthlyId,
+      billingItemPeriodId: prev.billingItemPeriodId || monthlyId,
     }))
-  }, [values.amountIntervalId, paymentIntervals])
+  }, [values.amountIntervalId, values.billingItemPeriodId, amountIntervals])
 
-  const handleChange = <K extends keyof PaymentFormValues>(key: K, value: PaymentFormValues[K]) => {
+  const handleChange = <K extends keyof BillingItemFormValues>(key: K, value: BillingItemFormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }))
   }
 
@@ -52,23 +54,23 @@ export function CreatePaymentPage() {
 
     const amountNum = Number(values.amount.replace(/,/g, '.'))
     if (Number.isNaN(amountNum) || amountNum <= 0) {
-      setError(t('addPaymentModal.errorAmount'))
+      setError(t('addBillingItemModal.errorAmount'))
       return
     }
-    if (!values.typeId || !values.intervalId || !values.clientId || !values.validFrom || !values.amountIntervalId) {
-      setError(t('addPaymentModal.errorFields'))
+    if (!values.billingItemTypeId || !values.clientId || !values.validFrom || !values.amountIntervalId || !values.billingItemPeriodId) {
+      setError(t('addBillingItemModal.errorFields'))
       return
     }
 
     setSubmitting(true)
-    const { error: insertError } = await supabase.from('payments').insert({
+    const { error: insertError } = await supabase.from('billing_items').insert({
       amount: amountNum,
       amount_interval_id: values.amountIntervalId,
+      billing_item_period_id: values.billingItemPeriodId,
       description: values.description.trim() || null,
       is_active: values.isActive,
       valid_from: values.validFrom,
-      type_id: values.typeId,
-      interval_id: values.intervalId,
+      billing_item_type_id: values.billingItemTypeId,
       client_id: values.clientId,
       user_id: userId,
     })
@@ -79,7 +81,7 @@ export function CreatePaymentPage() {
       return
     }
 
-    navigate('/payments')
+    navigate('/billing-items')
   }
 
   if (!userId) return null
@@ -87,9 +89,9 @@ export function CreatePaymentPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-lg font-semibold text-slate-100">{t('createPaymentPage.title')}</h1>
-        <Link to="/payments" className="mt-1 inline-block text-sm text-slate-400 hover:text-slate-300">
-          ← {t('paymentsPage.title')}
+        <h1 className="text-lg font-semibold text-slate-100">{t('createBillingItemPage.title')}</h1>
+        <Link to="/billing-items" className="mt-1 inline-block text-sm text-slate-400 hover:text-slate-300">
+          ← {t('billingItemsPage.title')}
         </Link>
       </header>
 
@@ -98,29 +100,25 @@ export function CreatePaymentPage() {
           <div className="rounded-xl bg-red-500/10 px-4 py-2 text-sm text-red-300 ring-1 ring-red-500/30">{error}</div>
         )}
 
-        <PaymentFormFields
+        <BillingItemFormFields
           values={values}
           onChange={handleChange}
           mode="create"
           clients={clients}
-          paymentTypes={paymentTypes}
-          paymentIntervals={paymentIntervals}
+          billingItemTypes={billingItemTypes}
+          amountIntervals={amountIntervals}
           disabled={submitting}
         />
 
         <div className="flex justify-end gap-2">
           <Link
-            to="/payments"
+            to="/billing-items"
             className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 transition-colors"
           >
             {t('common.cancel')}
           </Link>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="btn-primary-gold"
-          >
-            {submitting ? t('common.saving') : t('createPaymentPage.createPayment')}
+          <button type="submit" disabled={submitting} className="btn-primary-gold">
+            {submitting ? t('common.saving') : t('createBillingItemPage.createBillingItem')}
           </button>
         </div>
       </form>

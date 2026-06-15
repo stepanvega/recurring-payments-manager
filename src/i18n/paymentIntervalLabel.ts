@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 
-/** Maps DB slugs to i18n keys (aligned with usePayments canonicalIntervalSlug). */
+/** Maps DB slugs to i18n keys (aligned with canonicalIntervalSlug in paymentAmount). */
 export function intervalSlugToI18nKey(slug: string | undefined | null): string {
   const s = (slug ?? '').trim().toLowerCase()
   if (s === 'weekly') return 'monthly'
