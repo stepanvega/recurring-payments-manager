@@ -12,6 +12,7 @@ const NAV_ROUTES = [
   { to: '/clients', labelKey: 'nav.clients', descKey: 'nav.clientsDesc', iconName: 'corporate_fare' },
   { to: '/billing-items', labelKey: 'nav.billingItems', descKey: 'nav.billingItemsDesc', iconName: 'payments' },
   { to: '/billings', labelKey: 'nav.billings', descKey: 'nav.billingsDesc', iconName: 'receipt_long' },
+  { to: '/settings', labelKey: 'nav.settings', descKey: 'nav.settingsDesc', iconName: 'settings' },
 ] as const
 
 function NavIconFrame({ children, isActive }: { children: React.ReactNode; isActive: boolean }) {

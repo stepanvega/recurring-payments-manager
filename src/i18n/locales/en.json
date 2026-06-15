@@ -59,7 +59,9 @@
     "billingItems": "Billing templates",
     "billingItemsDesc": "Recurring billing item templates",
     "billings": "Billings",
-    "billingsDesc": "Create and review billings"
+    "billingsDesc": "Create and review billings",
+    "settings": "Settings",
+    "settingsDesc": "Personal and app preferences"
   },
   "mobileMenu": {
     "title": "Menu",
@@ -332,9 +334,15 @@
   },
   "settingsPage": {
     "title": "Settings",
-    "subtitle": "Billing and application preferences (placeholder).",
-    "comingSoon": "Coming soon",
-    "body": "Next steps: configure recurring services, pricing rules, and notification settings."
+    "subtitle": "Manage your account and preferences.",
+    "sectionPersonal": "Personal",
+    "fullName": "Full name",
+    "fullNamePlaceholder": "Your name",
+    "email": "Email",
+    "saveName": "Save name",
+    "nameSaved": "Name updated.",
+    "errorNameRequired": "Enter your name.",
+    "errorSaveFailed": "Could not save changes."
   },
   "usersPage": {
     "title": "User management",
