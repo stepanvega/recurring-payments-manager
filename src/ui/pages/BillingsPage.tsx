@@ -244,17 +244,23 @@ export function BillingsPage() {
                           <li className="text-sm text-slate-500">{t('billingDetail.itemsEmpty')}</li>
                         ) : (
                           lineItems.map((item) => {
-                            const template = billingItemMap[item.billing_item_id]
+                            const template = item.billing_item_id ? billingItemMap[item.billing_item_id] : null
+                            const label =
+                              item.description?.trim() ||
+                              template?.description?.trim() ||
+                              t('dashboard.noDescription')
                             return (
                               <li
-                                key={`${item.billing_id}-${item.billing_item_id}`}
+                                key={item.id}
                                 className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-800/60 py-2 last:border-0"
                               >
                                 <div className="min-w-0">
-                                  <div className="text-sm text-slate-200">
-                                    {template?.description || t('dashboard.noDescription')}
+                                  <div className="text-sm text-slate-200">{label}</div>
+                                  <div className="mt-0.5 text-xs text-slate-500">
+                                    {item.billing_item_id
+                                      ? template?.type_label || '—'
+                                      : t('billingsPage.simpleLineItem')}
                                   </div>
-                                  <div className="mt-0.5 text-xs text-slate-500">{template?.type_label || '—'}</div>
                                 </div>
                                 <div className="text-sm font-medium tabular-nums text-slate-200">
                                   {czk.format(item.amount_at_time)}

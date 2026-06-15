@@ -440,7 +440,7 @@ export function hasBillingHistory(billingItemId: string, billed: BilledRecord[])
 }
 
 export function draftCoveredStartsForItem(
-  items: { billing_item_id: string; covered_period_start?: string | null }[],
+  items: { billing_item_id: string | null; covered_period_start?: string | null }[],
   billingItemId: string,
 ): string[] {
   return items

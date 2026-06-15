@@ -144,23 +144,26 @@ export type Database = {
         {
           id: string
           billing_id: string
-          billing_item_id: string
+          billing_item_id: string | null
           amount_at_time: number
           covered_period_start: string | null
+          description: string | null
         },
         {
           id?: string
           billing_id: string
-          billing_item_id: string
+          billing_item_id?: string | null
           amount_at_time: number
           covered_period_start?: string | null
+          description?: string | null
         },
         {
           id?: string
           billing_id?: string
-          billing_item_id?: string
+          billing_item_id?: string | null
           amount_at_time?: number
           covered_period_start?: string | null
+          description?: string | null
         }
       >
     }

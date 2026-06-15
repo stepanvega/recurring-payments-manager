@@ -102,6 +102,18 @@ export function CreateBillingPage() {
     ])
   }
 
+  const handleAddSimpleLine = ({ description, amount }: { description: string; amount: number }) => {
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `draft:simple:${crypto.randomUUID()}`,
+        billing_item_id: null,
+        amount_at_time: amount,
+        description: description.trim(),
+      },
+    ])
+  }
+
   const handleRemoveItem = (itemId: string, _billingItemId: string) => {
     setItems((prev) => prev.filter((i) => i.id !== itemId))
   }
@@ -140,6 +152,7 @@ export function CreateBillingPage() {
       billing_item_id: item.billing_item_id,
       amount_at_time: Number(item.amount_at_time ?? 0),
       covered_period_start: item.covered_period_start ?? null,
+      description: item.billing_item_id ? null : item.description.trim(),
     }))
     const { error: itemsError } = await supabase.from('billing_line_items').insert(payload)
 
@@ -249,7 +262,8 @@ export function CreateBillingPage() {
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         billingItems={billingItemsForAdd}
-        onAdd={handleAddBillingItem}
+        onAddRecurring={handleAddBillingItem}
+        onAddSimple={handleAddSimpleLine}
       />
     </div>
   )

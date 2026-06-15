@@ -89,9 +89,10 @@ export function useBilledRecords(userId: string | null, isSuperadmin: boolean) {
     const records: BilledRecord[] = []
     for (const row of (lineRes.data ?? []) as {
       billing_id: string
-      billing_item_id: string
+      billing_item_id: string | null
       covered_period_start?: string | null
     }[]) {
+      if (!row.billing_item_id) continue
       const billing = billingMap[row.billing_id]
       if (!billing?.billing_date) continue
       records.push({
