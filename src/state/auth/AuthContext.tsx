@@ -15,6 +15,7 @@ type AuthContextValue = {
     fullName?: string,
   ) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
+  updateDisplayName: (fullName: string) => Promise<{ error: string | null }>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -104,6 +105,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut: async () => {
         await supabase.auth.signOut()
         setUser(null)
+      },
+      updateDisplayName: async (fullName: string) => {
+        if (!user) return { error: 'Not signed in.' }
+
+        const trimmed = fullName.trim()
+        if (!trimmed) return { error: 'Name is required.' }
+
+        const { error } = await supabase.from('profiles').update({ full_name: trimmed }).eq('id', user.id)
+        if (error) return { error: error.message }
+
+        await supabase.auth.updateUser({ data: { full_name: trimmed } })
+
+        setUser({ ...user, name: trimmed })
+        return { error: null }
       },
     }
   }, [user, loading])

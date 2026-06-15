@@ -15,15 +15,7 @@ import {
   sumBillingsTotalByStatus,
   type PeriodKey,
 } from '@/utils/dashboardSummaries'
-
-function DashboardSectionHeading({ label }: { label: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <h2 className="shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</h2>
-      <div className="h-px flex-1 bg-slate-800/80" />
-    </div>
-  )
-}
+import { SectionHeading } from '@/ui/components/SectionHeading'
 
 function StatusSummaryCard({
   title,
@@ -224,7 +216,7 @@ export function DashboardPage() {
       </section>
 
       <section className="space-y-3">
-        <DashboardSectionHeading label={t('dashboard.sectionRecurringPayments')} />
+        <SectionHeading label={t('dashboard.sectionRecurringPayments')} />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <IntervalAmountCard
             title={t('paymentInterval.monthly')}
@@ -248,7 +240,7 @@ export function DashboardPage() {
       </section>
 
       <section className="space-y-3">
-        <DashboardSectionHeading label={t('dashboard.sectionBillings')} />
+        <SectionHeading label={t('dashboard.sectionBillings')} />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <StatusSummaryCard
             title={t('dashboard.plannedBillings')}
