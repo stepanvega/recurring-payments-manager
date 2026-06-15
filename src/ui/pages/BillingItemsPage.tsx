@@ -196,13 +196,22 @@ export function BillingItemsPage() {
             {filteredBillingItems.map((row) => (
               <article
                 key={row.id}
-                className="rounded-2xl border border-slate-800/80 bg-slate-950/25 p-4 ring-1 ring-slate-800/60 sm:p-5"
+                className="surface-bordered rounded-2xl border border-slate-800/80 bg-slate-950/25 p-4 ring-1 ring-slate-800/60 sm:p-5"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div className="min-w-0 flex-1 space-y-2">
-                    <h2 className="text-base font-semibold leading-snug text-slate-100 sm:text-lg">
-                      {row.description?.trim() ? row.description : t('dashboard.noDescription')}
-                    </h2>
+                    <div className="flex items-start justify-between gap-3">
+                      <h2 className="min-w-0 text-base font-semibold leading-snug text-slate-100 sm:text-lg">
+                        {row.description?.trim() ? row.description : t('dashboard.noDescription')}
+                      </h2>
+                      <span
+                        className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                          row.is_active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700/50 text-slate-400'
+                        }`}
+                      >
+                        {row.is_active ? t('billingItemsPage.statusActive') : t('billingItemsPage.statusInactive')}
+                      </span>
+                    </div>
                     <p className="text-sm text-slate-400">{row.client_name || '—'}</p>
                     <div className="space-y-2">
                       {coverageDisplayYears(row.billing_item_period_slug, row.valid_from, row.valid_to, currentYear).map(
@@ -231,7 +240,7 @@ export function BillingItemsPage() {
                       )}
                     </div>
                   </div>
-                  <div className="surface-bordered shrink-0 rounded-xl bg-slate-900/50 px-4 py-3 text-right ring-1 ring-slate-700/80 sm:min-w-[10rem]">
+                  <div className="shrink-0 rounded-xl bg-slate-900/50 px-4 py-3 text-right ring-1 ring-slate-700/80 sm:min-w-[10rem]">
                     <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       {t('billingItemsPage.metaAmount')}
                     </span>
@@ -274,18 +283,6 @@ export function BillingItemsPage() {
                           )
                           return nextDue ? dateFmt.format(new Date(nextDue)) : '—'
                         })()}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-medium uppercase tracking-wide text-slate-500">{t('billingItemsPage.metaActive')}</dt>
-                      <dd className="mt-0.5">
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                            row.is_active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700/50 text-slate-400'
-                          }`}
-                        >
-                          {row.is_active ? t('common.yes') : t('common.no')}
-                        </span>
                       </dd>
                     </div>
                     {isSuperadmin && (

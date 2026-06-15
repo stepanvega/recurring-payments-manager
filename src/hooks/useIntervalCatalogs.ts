@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { compareIntervalSlugs } from '@/i18n/paymentIntervalLabel'
 import { supabase } from '@/supabaseClient'
 
 export type IntervalCatalogOption = {
@@ -18,6 +19,7 @@ function mapIntervalRows(data: { id?: string; slug?: string; label?: string }[] 
       return { id, slug, label }
     })
     .filter((x): x is IntervalCatalogOption => x !== null)
+    .sort((a, b) => compareIntervalSlugs(a.slug, b.slug) || a.label.localeCompare(b.label))
 }
 
 export function useClientBillingCycles() {

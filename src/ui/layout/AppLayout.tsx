@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import { useAuth } from '@/state/auth/AuthContext'
 import { HeaderToday } from '@/ui/components/HeaderToday'
@@ -318,7 +318,13 @@ export function AppLayout() {
       <header className="sticky top-0 z-40 border-b border-slate-800/70 bg-slate-950/80 backdrop-blur">
         <SurfaceGradient />
         <div className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-          <div className="min-w-0 truncate text-sm font-semibold tracking-wide text-slate-200">{t('app.title')}</div>
+          <Link to="/dashboard" className="min-w-0 shrink-0">
+            <img
+              src="/images/biilex_logo_white.svg"
+              alt="Biilex"
+              className="h-[1.225rem] w-auto max-w-[6.65rem] object-contain object-left sm:h-[1.4rem] sm:max-w-[7.7rem]"
+            />
+          </Link>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="hidden items-center gap-3 lg:flex">
               <HeaderToday />

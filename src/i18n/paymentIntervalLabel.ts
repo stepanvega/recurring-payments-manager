@@ -10,6 +10,19 @@ export function intervalSlugToI18nKey(slug: string | undefined | null): string {
   return s || 'monthly'
 }
 
+/** Canonical display order for interval segment toggles. */
+export const INTERVAL_DISPLAY_ORDER = ['monthly', 'quartely', 'annually'] as const
+
+export function compareIntervalSlugs(a: string | undefined | null, b: string | undefined | null): number {
+  const keyA = intervalSlugToI18nKey(a)
+  const keyB = intervalSlugToI18nKey(b)
+  const indexA = INTERVAL_DISPLAY_ORDER.indexOf(keyA as (typeof INTERVAL_DISPLAY_ORDER)[number])
+  const indexB = INTERVAL_DISPLAY_ORDER.indexOf(keyB as (typeof INTERVAL_DISPLAY_ORDER)[number])
+  const rankA = indexA >= 0 ? indexA : INTERVAL_DISPLAY_ORDER.length
+  const rankB = indexB >= 0 ? indexB : INTERVAL_DISPLAY_ORDER.length
+  return rankA - rankB
+}
+
 export function translatePaymentIntervalLabel(
   slug: string | undefined | null,
   fallbackLabel: string,

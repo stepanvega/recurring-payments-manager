@@ -6,7 +6,7 @@ import { useBillingItems } from '@/hooks/useBillingItems'
 import { useBilledRecords } from '@/hooks/useBilledRecords'
 import { useBillingItemTypes } from '@/hooks/useBillingItemTypes'
 import { useAmountIntervals } from '@/hooks/useIntervalCatalogs'
-import { BillingItemFormFields, type BillingItemFormValues } from '@/ui/components/BillingItemFormFields'
+import { BillingItemFormFields, BillingItemActiveToggle, type BillingItemFormValues } from '@/ui/components/BillingItemFormFields'
 import { hasBillingHistory } from '@/utils/billingSchedule'
 import { supabase } from '@/supabaseClient'
 
@@ -155,11 +155,18 @@ export function EditBillingItemPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-lg font-semibold text-slate-100">{t('editBillingItemPage.title')}</h1>
-        <Link to="/billing-items" className="mt-1 inline-block text-sm text-slate-400 hover:text-slate-300">
-          ← {t('billingItemsPage.title')}
-        </Link>
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-lg font-semibold text-slate-100">{t('editBillingItemPage.title')}</h1>
+          <Link to="/billing-items" className="mt-1 inline-block text-sm text-slate-400 hover:text-slate-300">
+            ← {t('billingItemsPage.title')}
+          </Link>
+        </div>
+        <BillingItemActiveToggle
+          checked={values.isActive}
+          onChange={(next) => handleChange('isActive', next)}
+          disabled={submitting}
+        />
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-6">
