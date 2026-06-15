@@ -161,7 +161,7 @@ export function BillingItemsPage() {
                     </h2>
                     <p className="text-sm text-slate-400">{row.client_name || '—'}</p>
                     <div className="space-y-2">
-                      {coverageDisplayYears(row.billing_item_period_slug, row.valid_from, currentYear).map(
+                      {coverageDisplayYears(row.billing_item_period_slug, row.valid_from, row.valid_to, currentYear).map(
                         (year) => (
                           <div key={year}>
                             <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
@@ -173,6 +173,7 @@ export function BillingItemsPage() {
                                   year,
                                   row.billing_item_period_slug,
                                   row.valid_from,
+                                  row.valid_to,
                                   row.id,
                                   billedRecords,
                                 )}
@@ -196,7 +197,7 @@ export function BillingItemsPage() {
 
                 <div className="mt-4 flex flex-col gap-4 border-t border-slate-800/70 pt-4 sm:flex-row sm:items-end sm:justify-between">
                   <dl
-                    className={`grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-xs ${isSuperadmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}
+                    className={`grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-xs ${isSuperadmin ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}
                   >
                     <div>
                       <dt className="font-medium uppercase tracking-wide text-slate-500">{t('billingItemsPage.metaType')}</dt>
@@ -209,11 +210,18 @@ export function BillingItemsPage() {
                       </dd>
                     </div>
                     <div>
+                      <dt className="font-medium uppercase tracking-wide text-slate-500">{t('billingItemsPage.metaValidTo')}</dt>
+                      <dd className="mt-0.5 text-slate-300">
+                        {row.valid_to ? dateFmt.format(new Date(row.valid_to)) : t('billingItemsPage.validToUnlimited')}
+                      </dd>
+                    </div>
+                    <div>
                       <dt className="font-medium uppercase tracking-wide text-slate-500">{t('billingItemsPage.metaNextDue')}</dt>
                       <dd className="mt-0.5 text-slate-300">
                         {(() => {
                           const nextDue = computeNextDue(
                             row.valid_from,
+                            row.valid_to,
                             row.billing_item_period_slug,
                             row.id,
                             billedRecords,

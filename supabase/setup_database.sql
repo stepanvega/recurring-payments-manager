@@ -73,6 +73,7 @@ CREATE TABLE public.billing_items (
   description text,
   is_active boolean NOT NULL DEFAULT true,
   valid_from date NOT NULL,
+  valid_to date,
   billing_item_type_id uuid NOT NULL REFERENCES public.billing_item_types (id) ON DELETE RESTRICT,
   amount_interval_id uuid NOT NULL REFERENCES public.amount_intervals (id) ON DELETE RESTRICT,
   billing_item_period_id uuid NOT NULL REFERENCES public.amount_intervals (id) ON DELETE RESTRICT,

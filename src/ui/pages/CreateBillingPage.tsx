@@ -50,6 +50,7 @@ export function CreateBillingPage() {
           isItemDueOnBillingDate(
             billingDate,
             p.valid_from,
+            p.valid_to,
             p.billing_item_period_slug,
             clientCycleSlug,
             p.id,
@@ -80,6 +81,7 @@ export function CreateBillingPage() {
       billingItem.amount_interval_slug,
       billingItem.billing_item_period_slug,
       billingItem.valid_from,
+      billingItem.valid_to,
       billingDate,
       clientCycleSlug,
       billingItem.id,

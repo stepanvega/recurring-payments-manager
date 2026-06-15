@@ -116,6 +116,8 @@
     "metaType": "Type",
     "metaAmount": "Billing amount",
     "metaValidFrom": "Valid from",
+    "metaValidTo": "Valid to",
+    "validToUnlimited": "Unlimited",
     "metaNextDue": "Next due",
     "metaActive": "Active",
     "periodCoverage": "Billing period",
@@ -176,10 +178,14 @@
     "descriptionPlaceholder": "Hosting, licenses…",
     "active": "Active",
     "validFrom": "Valid from",
+    "validTo": "Valid to",
+    "validToUnlimited": "Unlimited validity",
     "billingItemType": "Billing item type",
     "client": "Client",
     "errorAmount": "Enter a valid amount.",
-    "errorFields": "Fill in type, amount interval, billing period, client, and valid from."
+    "errorFields": "Fill in type, amount interval, billing period, client, and valid from.",
+    "errorValidToRequired": "Enter a valid to date or enable unlimited validity.",
+    "errorValidToBeforeFrom": "Valid to must be on or after valid from."
   },
   "editBillingItemModal": {
     "title": "Edit billing template",

@@ -11,6 +11,7 @@ export type BillingItemRow = {
   description: string | null
   is_active: boolean
   valid_from: string
+  valid_to: string | null
   billing_item_type_id: string
   amount_interval_id: string
   billing_item_period_id: string
@@ -49,7 +50,7 @@ export function useBillingItems(userId: string | null, isSuperadmin: boolean, op
     let query = supabase
       .from('billing_items')
       .select(
-        'id, amount, description, is_active, valid_from, billing_item_type_id, amount_interval_id, billing_item_period_id, client_id, user_id',
+        'id, amount, description, is_active, valid_from, valid_to, billing_item_type_id, amount_interval_id, billing_item_period_id, client_id, user_id',
       )
 
     if (!isSuperadmin) query = query.eq('user_id', userId)
@@ -154,6 +155,7 @@ export function useBillingItems(userId: string | null, isSuperadmin: boolean, op
         description: (r.description as string) || null,
         is_active: Boolean(r.is_active),
         valid_from: (r.valid_from as string) || '',
+        valid_to: (r.valid_to as string | null) ?? null,
         billing_item_type_id: r.billing_item_type_id as string,
         amount_interval_id: amountIntervalId,
         billing_item_period_id: periodId,

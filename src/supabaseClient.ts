@@ -54,6 +54,7 @@ export type Database = {
           description: string | null
           is_active: boolean
           valid_from: string
+          valid_to: string | null
           billing_item_type_id: string
           amount_interval_id: string
           billing_item_period_id: string
@@ -66,6 +67,7 @@ export type Database = {
           description?: string | null
           is_active?: boolean
           valid_from: string
+          valid_to: string | null
           billing_item_type_id: string
           amount_interval_id: string
           billing_item_period_id: string
@@ -78,6 +80,7 @@ export type Database = {
           description?: string | null
           is_active?: boolean
           valid_from?: string
+          valid_to?: string | null
           billing_item_type_id?: string
           amount_interval_id?: string
           billing_item_period_id?: string
