@@ -32,6 +32,34 @@ type BillingItemFormFieldsProps = {
   disabled?: boolean
 }
 
+type BillingItemActiveToggleProps = {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+}
+
+export function BillingItemActiveToggle({ checked, onChange, disabled = false }: BillingItemActiveToggleProps) {
+  const { t } = useTranslation()
+
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-sm font-medium text-slate-300">{t('addBillingItemModal.active')}</span>
+      <label className="relative inline-flex cursor-pointer items-center">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          className="peer sr-only"
+          disabled={disabled}
+        />
+        <span className="h-6 w-11 rounded-full bg-slate-700 transition-colors peer-checked:bg-emerald-500 peer-focus:ring-2 peer-focus:ring-slate-500 peer-focus:ring-offset-2 peer-focus:ring-offset-slate-900" />
+        <span className="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+      </label>
+      <span className="text-sm text-slate-400">{checked ? t('common.yes') : t('common.no')}</span>
+    </div>
+  )
+}
+
 export function BillingItemFormFields({
   values,
   onChange,
@@ -116,21 +144,6 @@ export function BillingItemFormFields({
       </div>
 
       <div>
-        <span className="mb-1.5 block text-sm font-medium text-slate-300">{t('addBillingItemModal.billingItemPeriod')}</span>
-        <SegmentField
-          id="billing-item-period"
-          value={values.billingItemPeriodId}
-          onChange={(next) => onChange('billingItemPeriodId', next)}
-          options={intervalOptions}
-          disabled={disabled || billingItemPeriodLocked || intervalOptions.length === 0}
-          aria-label={t('addBillingItemModal.billingItemPeriod')}
-        />
-        {billingItemPeriodLocked && (
-          <p className="mt-1 text-xs text-slate-500">{t('addBillingItemModal.billingItemPeriodLocked')}</p>
-        )}
-      </div>
-
-      <div>
         <label htmlFor="billing-item-description" className="mb-1.5 block text-sm font-medium text-slate-300">
           {t('addBillingItemModal.description')}
         </label>
@@ -145,21 +158,30 @@ export function BillingItemFormFields({
         />
       </div>
 
-      <div className="flex items-center gap-3 md:col-span-2">
-        <span className="text-sm font-medium text-slate-300">{t('addBillingItemModal.active')}</span>
-        <label className="relative inline-flex cursor-pointer items-center">
-          <input
-            type="checkbox"
+      <div>
+        <span className="mb-1.5 block text-sm font-medium text-slate-300">{t('addBillingItemModal.billingItemPeriod')}</span>
+        <SegmentField
+          id="billing-item-period"
+          value={values.billingItemPeriodId}
+          onChange={(next) => onChange('billingItemPeriodId', next)}
+          options={intervalOptions}
+          disabled={disabled || billingItemPeriodLocked || intervalOptions.length === 0}
+          aria-label={t('addBillingItemModal.billingItemPeriod')}
+        />
+        {billingItemPeriodLocked && (
+          <p className="mt-1 text-xs text-slate-500">{t('addBillingItemModal.billingItemPeriodLocked')}</p>
+        )}
+      </div>
+
+      {mode === 'create' && (
+        <div className="md:col-span-2">
+          <BillingItemActiveToggle
             checked={values.isActive}
-            onChange={(e) => onChange('isActive', e.target.checked)}
-            className="peer sr-only"
+            onChange={(next) => onChange('isActive', next)}
             disabled={disabled}
           />
-          <span className="h-6 w-11 rounded-full bg-slate-700 transition-colors peer-checked:bg-emerald-500 peer-focus:ring-2 peer-focus:ring-slate-500 peer-focus:ring-offset-2 peer-focus:ring-offset-slate-900" />
-          <span className="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-        </label>
-        <span className="text-sm text-slate-400">{values.isActive ? t('common.yes') : t('common.no')}</span>
-      </div>
+        </div>
+      )}
 
       <div>
         <label htmlFor="billing-item-valid-from" className="mb-1.5 block text-sm font-medium text-slate-300">

@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
@@ -20,16 +20,25 @@ import { supabase } from '@/supabaseClient'
 export function CreateBillingPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { user } = useAuth()
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
   const { clients } = useClients(userId, isSuperadmin)
-  const { billingItems: availableBillingItems } = useBillingItems(userId, isSuperadmin, { onlyActive: true })
-  const { billedRecords } = useBilledRecords(userId, isSuperadmin)
+  const { billingItems: availableBillingItems, loading: billingItemsLoading } = useBillingItems(
+    userId,
+    isSuperadmin,
+    { onlyActive: true },
+  )
+  const { billedRecords, loading: billedRecordsLoading } = useBilledRecords(userId, isSuperadmin)
 
   const locale = localeForIntl(i18n.language)
   const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
   const todayIso = new Date().toISOString().slice(0, 10)
+
+  const prefillFromUrl = searchParams.get('prefill') === '1'
+  const urlClientId = searchParams.get('clientId') ?? ''
+  const urlBillingDate = searchParams.get('billingDate') ?? ''
 
   const [clientId, setClientId] = useState('')
   const [title, setTitle] = useState('')
@@ -38,6 +47,16 @@ export function CreateBillingPage() {
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const prefillAppliedRef = useRef(false)
+  const urlParamsAppliedRef = useRef(false)
+
+  useEffect(() => {
+    if (urlParamsAppliedRef.current || !prefillFromUrl) return
+    if (!urlClientId && !urlBillingDate) return
+    urlParamsAppliedRef.current = true
+    if (urlClientId) setClientId(urlClientId)
+    if (urlBillingDate) setBillingDate(urlBillingDate)
+  }, [prefillFromUrl, urlClientId, urlBillingDate])
 
   const selectedClient = clients.find((c) => c.id === clientId)
   const clientCycleSlug = selectedClient?.client_billing_cycle_slug ?? 'monthly'
@@ -89,18 +108,86 @@ export function CreateBillingPage() {
       exclude,
     )
 
-    setItems((prev) => [
-      ...prev,
-      ...lines.map((line) => ({
-        id: `draft:${billingItem.id}:${line.coveredPeriodStart}`,
-        billing_item_id: billingItem.id,
-        covered_period_start: line.coveredPeriodStart,
-        amount_at_time: line.amount,
-        description: t('createBilling.linePeriodLabel', { description: baseDesc, period: line.labelSuffix }),
-        billingItem,
-      })),
-    ])
+    return lines.map((line) => ({
+      id: `draft:${billingItem.id}:${line.coveredPeriodStart}`,
+      billing_item_id: billingItem.id,
+      covered_period_start: line.coveredPeriodStart,
+      amount_at_time: line.amount,
+      description: t('createBilling.linePeriodLabel', { description: baseDesc, period: line.labelSuffix }),
+      billingItem,
+    }))
   }
+
+  const appendBillingItem = (billingItem: BillingItemRow) => {
+    setItems((prev) => [...prev, ...handleAddBillingItem(billingItem)])
+  }
+
+  useEffect(() => {
+    if (!prefillFromUrl || prefillAppliedRef.current) return
+    if (billingItemsLoading || billedRecordsLoading) return
+    if (!clientId || !billingDate) return
+
+    const selectedClient = clients.find((c) => c.id === clientId)
+    if (!selectedClient) return
+
+    const cycleSlug = selectedClient.client_billing_cycle_slug ?? 'monthly'
+    const dueItems = availableBillingItems.filter(
+      (p) =>
+        p.client_id === clientId &&
+        isItemDueOnBillingDate(
+          billingDate,
+          p.valid_from,
+          p.valid_to,
+          p.billing_item_period_slug,
+          cycleSlug,
+          p.id,
+          billedRecords,
+        ),
+    )
+
+    prefillAppliedRef.current = true
+    if (dueItems.length === 0) return
+
+    let accumulated: DraftBillingItem[] = []
+    for (const billingItem of dueItems) {
+      const baseDesc = billingItem.description?.trim() || t('dashboard.noDescription')
+      const exclude = draftCoveredStartsForItem(accumulated, billingItem.id)
+      const lines = expandLinesForBillingItem(
+        billingItem.amount,
+        billingItem.amount_interval_slug,
+        billingItem.billing_item_period_slug,
+        billingItem.valid_from,
+        billingItem.valid_to,
+        billingDate,
+        cycleSlug,
+        billingItem.id,
+        billedRecords,
+        exclude,
+      )
+      accumulated = [
+        ...accumulated,
+        ...lines.map((line) => ({
+          id: `draft:${billingItem.id}:${line.coveredPeriodStart}`,
+          billing_item_id: billingItem.id,
+          covered_period_start: line.coveredPeriodStart,
+          amount_at_time: line.amount,
+          description: t('createBilling.linePeriodLabel', { description: baseDesc, period: line.labelSuffix }),
+          billingItem,
+        })),
+      ]
+    }
+    setItems(accumulated)
+  }, [
+    prefillFromUrl,
+    billingItemsLoading,
+    billedRecordsLoading,
+    clientId,
+    billingDate,
+    clients,
+    availableBillingItems,
+    billedRecords,
+    t,
+  ])
 
   const handleAddSimpleLine = ({ description, amount }: { description: string; amount: number }) => {
     setItems((prev) => [
@@ -262,7 +349,7 @@ export function CreateBillingPage() {
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         billingItems={billingItemsForAdd}
-        onAddRecurring={handleAddBillingItem}
+        onAddRecurring={appendBillingItem}
         onAddSimple={handleAddSimpleLine}
       />
     </div>

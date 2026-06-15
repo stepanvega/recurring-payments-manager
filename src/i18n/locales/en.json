@@ -127,7 +127,9 @@
     "coveragePlanned": "Planned",
     "coverageMissed": "Missed",
     "coverageFuture": "Upcoming",
-    "coverageInactive": "Inactive"
+    "coverageInactive": "Inactive",
+    "statusActive": "Active",
+    "statusInactive": "Inactive"
   },
   "createBillingItemPage": {
     "title": "Create new billing template",
@@ -160,7 +162,13 @@
     "emptyFiltered": "No billings match the selected filters.",
     "lineItems": "Line items",
     "lineItemsCount": "{{count}} line items",
-    "simpleLineItem": "Simple line item"
+    "simpleLineItem": "Simple line item",
+    "suggestedTodoBilling": "Suggested to-do billing",
+    "createSuggestedBilling": "Create billing",
+    "suggestedEmpty": "No suggested billings now",
+    "suggestedBillingDate": "Billing date",
+    "suggestedItemsCount": "{{count}} items due",
+    "allBillings": "All billings"
   },
   "createBillingPage": {
     "title": "Create new billing",

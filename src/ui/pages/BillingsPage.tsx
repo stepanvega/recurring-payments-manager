@@ -7,6 +7,10 @@ import { useAuth } from '@/state/auth/AuthContext'
 import { useBillings } from '@/hooks/useBillings'
 import { useClients } from '@/hooks/useClients'
 import { useBillingItems } from '@/hooks/useBillingItems'
+import { useBilledRecords } from '@/hooks/useBilledRecords'
+import { buildSuggestedBillingGroups } from '@/utils/suggestedBillings'
+import { SuggestedBillingSection } from '@/ui/components/SuggestedBillingSection'
+import type { CoverageStatusLabels } from '@/ui/components/BillingItemPeriodDots'
 import { supabase } from '@/supabaseClient'
 import { PageTitleWithCount } from '@/ui/components/PageTitleWithCount'
 import { SelectField } from '@/ui/components/SelectField'
@@ -20,6 +24,7 @@ export function BillingsPage() {
   const { billings, billingItems, loading, error, refetch } = useBillings(userId, isSuperadmin)
   const { clients } = useClients(userId, isSuperadmin)
   const { billingItems: billingItemTemplates } = useBillingItems(userId, isSuperadmin, { onlyActive: true })
+  const { billedRecords } = useBilledRecords(userId, isSuperadmin)
   const [deletingBillingId, setDeletingBillingId] = useState<string | null>(null)
   const [expandedBillingId, setExpandedBillingId] = useState<string | null>(null)
   const [clientFilter, setClientFilter] = useState('all')
@@ -69,6 +74,29 @@ export function BillingsPage() {
       { value: 'paid', label: t('billingStatus.paid') },
     ],
     [t],
+  )
+
+  const coverageStatusLabels = useMemo<CoverageStatusLabels>(
+    () => ({
+      inactive: t('billingItemsPage.coverageInactive'),
+      billed: t('billingItemsPage.coverageBilled'),
+      future: t('billingItemsPage.coverageFuture'),
+      planned: t('billingItemsPage.coveragePlanned'),
+      missed: t('billingItemsPage.coverageMissed'),
+    }),
+    [t],
+  )
+
+  const suggestedGroups = useMemo(
+    () =>
+      buildSuggestedBillingGroups(
+        clients,
+        billingItemTemplates,
+        billedRecords,
+        todayIso,
+        clientFilter,
+      ),
+    [clients, billingItemTemplates, billedRecords, todayIso, clientFilter],
   )
 
   if (!userId) return null
@@ -124,13 +152,7 @@ export function BillingsPage() {
       )}
       {error && <div className="rounded-2xl bg-red-500/10 ring-1 ring-red-500/30 p-4 text-red-300 text-sm">{error}</div>}
 
-      {!loading && !error && billings.length === 0 && (
-        <div className="rounded-2xl bg-slate-900/30 ring-1 ring-slate-800/70 p-10 text-center">
-          <p className="text-sm text-slate-400">{t('billingsPage.emptyList')}</p>
-        </div>
-      )}
-
-      {!loading && !error && billings.length > 0 && (
+      {!loading && !error && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <SelectField
@@ -147,7 +169,23 @@ export function BillingsPage() {
             />
           </div>
 
-          <div className="space-y-3">
+          <SuggestedBillingSection
+            groups={suggestedGroups}
+            billedRecords={billedRecords}
+            coverageStatusLabels={coverageStatusLabels}
+          />
+
+          {billings.length === 0 ? (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-slate-200">{t('billingsPage.allBillings')}</h2>
+              <div className="rounded-2xl bg-slate-900/30 ring-1 ring-slate-800/70 p-10 text-center">
+                <p className="text-sm text-slate-400">{t('billingsPage.emptyList')}</p>
+              </div>
+            </section>
+          ) : (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-slate-200">{t('billingsPage.allBillings')}</h2>
+            <div className="space-y-3">
             {filteredBillings.map((b) => {
               const statusUi = statusMeta[b.status]
               const lineItems = itemsForBilling(b.id)
@@ -160,9 +198,16 @@ export function BillingsPage() {
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <div className="min-w-0 flex-1 space-y-2">
-                      <h2 className="text-base font-semibold leading-snug text-slate-100 sm:text-lg">
-                        {b.title || t('billingsPage.noTitle')}
-                      </h2>
+                      <div className="flex items-start justify-between gap-3">
+                        <h2 className="min-w-0 text-base font-semibold leading-snug text-slate-100 sm:text-lg">
+                          {b.title || t('billingsPage.noTitle')}
+                        </h2>
+                        <span
+                          className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${statusUi.className}`}
+                        >
+                          {statusUi.label}
+                        </span>
+                      </div>
                       <p className="text-sm text-slate-300">{b.client_name}</p>
                     </div>
                     <div className="surface-bordered shrink-0 rounded-xl bg-slate-900/50 px-4 py-3 text-right ring-1 ring-slate-700/80 sm:min-w-[10rem]">
@@ -177,7 +222,7 @@ export function BillingsPage() {
 
                   <div className="mt-4 flex flex-col gap-4 border-t border-slate-800/70 pt-4 sm:flex-row sm:items-end sm:justify-between">
                     <dl
-                      className={`grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3 ${isSuperadmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
+                      className={`grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-xs ${isSuperadmin ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}
                     >
                       <div>
                         <dt className="font-medium uppercase tracking-wide text-slate-500">{t('billingsPage.colBillingDate')}</dt>
@@ -193,14 +238,6 @@ export function BillingsPage() {
                       <div>
                         <dt className="font-medium uppercase tracking-wide text-slate-500">{t('billingsPage.colCreated')}</dt>
                         <dd className="mt-0.5 text-slate-300">{dateFmt.format(new Date(b.created_at))}</dd>
-                      </div>
-                      <div>
-                        <dt className="font-medium uppercase tracking-wide text-slate-500">{t('billingsPage.colStatus')}</dt>
-                        <dd className="mt-0.5">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${statusUi.className}`}>
-                            {statusUi.label}
-                          </span>
-                        </dd>
                       </div>
                       {isSuperadmin && (
                         <div>
@@ -281,7 +318,9 @@ export function BillingsPage() {
                 {t('billingsPage.emptyFiltered')}
               </div>
             )}
-          </div>
+            </div>
+            </section>
+          )}
         </div>
       )}
     </div>
