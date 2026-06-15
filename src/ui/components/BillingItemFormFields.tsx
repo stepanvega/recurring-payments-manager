@@ -14,6 +14,8 @@ export type BillingItemFormValues = {
   description: string
   isActive: boolean
   validFrom: string
+  validTo: string
+  validToUnlimited: boolean
   billingItemTypeId: string
   clientId: string
 }
@@ -171,6 +173,30 @@ export function BillingItemFormFields({
           className="form-input"
           disabled={disabled}
         />
+      </div>
+
+      <div>
+        <label htmlFor="billing-item-valid-to" className="mb-1.5 block text-sm font-medium text-slate-300">
+          {t('addBillingItemModal.validTo')}
+        </label>
+        <input
+          id="billing-item-valid-to"
+          type="date"
+          value={values.validTo}
+          onChange={(e) => onChange('validTo', e.target.value)}
+          className="form-input"
+          disabled={disabled || values.validToUnlimited}
+        />
+        <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-slate-400">
+          <input
+            type="checkbox"
+            checked={values.validToUnlimited}
+            onChange={(e) => onChange('validToUnlimited', e.target.checked)}
+            className="rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-slate-500"
+            disabled={disabled}
+          />
+          {t('addBillingItemModal.validToUnlimited')}
+        </label>
       </div>
 
       <div>

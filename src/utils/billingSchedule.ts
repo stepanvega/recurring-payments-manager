@@ -6,6 +6,8 @@ const MONTHS_PER_INTERVAL: Record<CanonicalIntervalSlug, number> = {
   annually: 12,
 }
 
+const UNBOUNDED_VALIDITY: ValidityRange = { validFrom: '1900-01-01', validTo: null }
+
 export type BilledRecord = {
   billing_item_id: string
   billing_date: string
@@ -20,6 +22,11 @@ export type PeriodSlot = {
   end: string
   active: boolean
   billed: boolean
+}
+
+export type ValidityRange = {
+  validFrom: string
+  validTo?: string | null
 }
 
 export type ExpandedBillingLine = {
@@ -49,25 +56,37 @@ function compareIso(a: string, b: string): number {
   return a.slice(0, 10).localeCompare(b.slice(0, 10))
 }
 
-function buildMonthSlotsForYear(year: number, validFrom: string): PeriodSlot[] {
+export function isSlotWithinValidity(slot: PeriodSlot, range: ValidityRange): boolean {
+  if (!range.validFrom) return false
+  if (compareIso(range.validFrom, slot.end) > 0) return false
+  if (range.validTo && compareIso(range.validTo, slot.start) < 0) return false
+  return true
+}
+
+export function isSlotBillable(slot: PeriodSlot, range: ValidityRange): boolean {
+  return isSlotWithinValidity(slot, range)
+}
+
+function buildMonthSlotsForYear(year: number, range: ValidityRange): PeriodSlot[] {
   const slots: PeriodSlot[] = []
   for (let m = 1; m <= 12; m++) {
     const start = isoDate(year, m, 1)
     const end = isoDate(year, m, lastDayOfMonth(year, m))
-    const active = compareIso(validFrom, end) <= 0
-    slots.push({
+    const slot: PeriodSlot = {
       key: `${year}-${pad2(m)}`,
       label: pad2(m),
       start,
       end,
-      active,
+      active: false,
       billed: false,
-    })
+    }
+    slot.active = isSlotWithinValidity(slot, range)
+    slots.push(slot)
   }
   return slots
 }
 
-function buildQuarterSlotsForYear(year: number, validFrom: string): PeriodSlot[] {
+function buildQuarterSlotsForYear(year: number, range: ValidityRange): PeriodSlot[] {
   const quarters = [
     { q: 1, startM: 1, endM: 3 },
     { q: 2, startM: 4, endM: 6 },
@@ -77,53 +96,53 @@ function buildQuarterSlotsForYear(year: number, validFrom: string): PeriodSlot[]
   return quarters.map(({ q, startM, endM }) => {
     const start = isoDate(year, startM, 1)
     const end = isoDate(year, endM, lastDayOfMonth(year, endM))
-    const active = compareIso(validFrom, end) <= 0
-    return {
+    const slot: PeriodSlot = {
       key: `${year}-Q${q}`,
       label: `Q${q}`,
       start,
       end,
-      active,
+      active: false,
       billed: false,
     }
+    slot.active = isSlotWithinValidity(slot, range)
+    return slot
   })
 }
 
-function buildAnnualSlotForYear(year: number, validFrom: string): PeriodSlot[] {
+function buildAnnualSlotForYear(year: number, range: ValidityRange): PeriodSlot[] {
   const start = isoDate(year, 1, 1)
   const end = isoDate(year, 12, 31)
-  const active = compareIso(validFrom, end) <= 0
-  return [
-    {
-      key: `${year}`,
-      label: String(year),
-      start,
-      end,
-      active,
-      billed: false,
-    },
-  ]
+  const slot: PeriodSlot = {
+    key: `${year}`,
+    label: String(year),
+    start,
+    end,
+    active: false,
+    billed: false,
+  }
+  slot.active = isSlotWithinValidity(slot, range)
+  return [slot]
 }
 
-function buildSlotsForYear(year: number, periodSlug: CanonicalIntervalSlug, validFrom: string): PeriodSlot[] {
-  if (periodSlug === 'monthly') return buildMonthSlotsForYear(year, validFrom)
-  if (periodSlug === 'quartely') return buildQuarterSlotsForYear(year, validFrom)
-  return buildAnnualSlotForYear(year, validFrom)
+function buildSlotsForYear(year: number, periodSlug: CanonicalIntervalSlug, range: ValidityRange): PeriodSlot[] {
+  if (periodSlug === 'monthly') return buildMonthSlotsForYear(year, range)
+  if (periodSlug === 'quartely') return buildQuarterSlotsForYear(year, range)
+  return buildAnnualSlotForYear(year, range)
 }
 
 /** Last completed period before billing_date (billing in Feb covers January). */
 function billedPeriodForBillingDate(
   billingDate: string,
   periodSlug: CanonicalIntervalSlug,
-  validFrom: string,
+  range: ValidityRange,
 ): PeriodSlot | null {
   const year = parseIsoDate(billingDate).getFullYear()
   const candidates = [
-    ...buildSlotsForYear(year - 1, periodSlug, validFrom),
-    ...buildSlotsForYear(year, periodSlug, validFrom),
+    ...buildSlotsForYear(year - 1, periodSlug, range),
+    ...buildSlotsForYear(year, periodSlug, range),
   ]
   const eligible = candidates.filter(
-    (s) => compareIso(s.end, billingDate) < 0 && compareIso(validFrom, s.end) <= 0,
+    (s) => compareIso(s.end, billingDate) < 0 && isSlotBillable(s, range),
   )
   if (eligible.length === 0) return null
   return eligible.sort((a, b) => compareIso(b.end, a.end))[0]
@@ -132,22 +151,22 @@ function billedPeriodForBillingDate(
 export function clientBillingPeriodForBillingDate(
   billingDate: string,
   clientCycleSlug: string | null | undefined,
-  validFrom: string,
+  range: ValidityRange,
 ): PeriodSlot | null {
-  return billedPeriodForBillingDate(billingDate, canonicalIntervalSlug(clientCycleSlug), validFrom)
+  return billedPeriodForBillingDate(billingDate, canonicalIntervalSlug(clientCycleSlug), range)
 }
 
 function itemSlotsInRange(
   windowStart: string,
   windowEnd: string,
   itemPeriodSlug: CanonicalIntervalSlug,
-  validFrom: string,
+  range: ValidityRange,
 ): PeriodSlot[] {
   const startYear = parseIsoDate(windowStart).getFullYear()
   const endYear = parseIsoDate(windowEnd).getFullYear()
   const all: PeriodSlot[] = []
   for (let y = startYear; y <= endYear; y++) {
-    all.push(...buildSlotsForYear(y, itemPeriodSlug, validFrom))
+    all.push(...buildSlotsForYear(y, itemPeriodSlug, range))
   }
   return all.filter(
     (s) =>
@@ -173,7 +192,7 @@ export function labelSuffixForCoveredStart(
   const itemSlug = canonicalIntervalSlug(itemPeriodSlug)
   const start = coveredPeriodStart.slice(0, 10)
   const year = parseIsoDate(start).getFullYear()
-  const slot = buildSlotsForYear(year, itemSlug, '1900-01-01').find((s) => s.start === start)
+  const slot = buildSlotsForYear(year, itemSlug, UNBOUNDED_VALIDITY).find((s) => s.start === start)
   if (!slot) return start
   return formatSlotLabelSuffix(slot, itemSlug)
 }
@@ -182,7 +201,7 @@ function isSlotBilledByRecord(
   slot: PeriodSlot,
   record: BilledRecord,
   itemPeriodSlug: CanonicalIntervalSlug,
-  validFrom: string,
+  range: ValidityRange,
 ): boolean {
   if (record.covered_period_start) {
     return slot.start === record.covered_period_start.slice(0, 10)
@@ -193,19 +212,20 @@ function isSlotBilledByRecord(
   const clientMonths = MONTHS_PER_INTERVAL[clientSlug]
 
   if (clientMonths > itemMonths) {
-    const clientWindow = billedPeriodForBillingDate(record.billing_date, clientSlug, validFrom)
+    const clientWindow = billedPeriodForBillingDate(record.billing_date, clientSlug, UNBOUNDED_VALIDITY)
     if (!clientWindow) return false
-    const covered = itemSlotsInRange(clientWindow.start, clientWindow.end, itemPeriodSlug, validFrom)
+    const covered = itemSlotsInRange(clientWindow.start, clientWindow.end, itemPeriodSlug, range)
     return covered.some((s) => s.key === slot.key)
   }
 
-  const billedPeriod = billedPeriodForBillingDate(record.billing_date, itemPeriodSlug, validFrom)
+  const billedPeriod = billedPeriodForBillingDate(record.billing_date, itemPeriodSlug, range)
   return billedPeriod?.key === slot.key
 }
 
 export function unbilledItemSlotsInClientWindow(
   billingDate: string,
   validFrom: string,
+  validTo: string | null | undefined,
   itemPeriodSlug: string | null | undefined,
   clientCycleSlug: string | null | undefined,
   billingItemId: string,
@@ -214,6 +234,7 @@ export function unbilledItemSlotsInClientWindow(
 ): PeriodSlot[] {
   if (!validFrom) return []
 
+  const range: ValidityRange = { validFrom, validTo }
   const itemSlug = canonicalIntervalSlug(itemPeriodSlug)
   const clientSlug = canonicalIntervalSlug(clientCycleSlug)
   const clientMonths = MONTHS_PER_INTERVAL[clientSlug]
@@ -222,20 +243,20 @@ export function unbilledItemSlotsInClientWindow(
   const isExcluded = (slot: PeriodSlot) => excludeCoveredStarts.some((s) => s.slice(0, 10) === slot.start)
   const isAlreadyBilled = (slot: PeriodSlot) =>
     billed.some(
-      (r) => r.billing_item_id === billingItemId && isSlotBilledByRecord(slot, r, itemSlug, validFrom),
+      (r) => r.billing_item_id === billingItemId && isSlotBilledByRecord(slot, r, itemSlug, range),
     )
 
   if (clientMonths <= itemMonths) {
-    const target = billedPeriodForBillingDate(billingDate, itemSlug, validFrom)
-    if (!target || isExcluded(target) || isAlreadyBilled(target)) return []
+    const target = billedPeriodForBillingDate(billingDate, itemSlug, range)
+    if (!target || !isSlotBillable(target, range) || isExcluded(target) || isAlreadyBilled(target)) return []
     return [target]
   }
 
-  const clientWindow = billedPeriodForBillingDate(billingDate, clientSlug, validFrom)
+  const clientWindow = billedPeriodForBillingDate(billingDate, clientSlug, UNBOUNDED_VALIDITY)
   if (!clientWindow) return []
 
-  return itemSlotsInRange(clientWindow.start, clientWindow.end, itemSlug, validFrom).filter(
-    (slot) => !isExcluded(slot) && !isAlreadyBilled(slot),
+  return itemSlotsInRange(clientWindow.start, clientWindow.end, itemSlug, range).filter(
+    (slot) => isSlotBillable(slot, range) && !isExcluded(slot) && !isAlreadyBilled(slot),
   )
 }
 
@@ -244,6 +265,7 @@ export function expandLinesForBillingItem(
   amountIntervalSlug: string | null | undefined,
   itemPeriodSlug: string | null | undefined,
   validFrom: string,
+  validTo: string | null | undefined,
   billingDate: string,
   clientCycleSlug: string | null | undefined,
   billingItemId: string,
@@ -255,6 +277,7 @@ export function expandLinesForBillingItem(
   const slots = unbilledItemSlotsInClientWindow(
     billingDate,
     validFrom,
+    validTo,
     itemPeriodSlug,
     clientCycleSlug,
     billingItemId,
@@ -274,12 +297,12 @@ function applyBilledFlags(
   billingItemId: string,
   billed: BilledRecord[],
   periodSlug: CanonicalIntervalSlug,
-  validFrom: string,
+  range: ValidityRange,
 ): PeriodSlot[] {
   return slots.map((slot) => {
     if (!slot.active) return slot
     const billedFlag = billed.some(
-      (r) => r.billing_item_id === billingItemId && isSlotBilledByRecord(slot, r, periodSlug, validFrom),
+      (r) => r.billing_item_id === billingItemId && isSlotBilledByRecord(slot, r, periodSlug, range),
     )
     return { ...slot, billed: billedFlag }
   })
@@ -289,29 +312,33 @@ export function slotsForCalendarYear(
   year: number,
   periodSlug: string | null | undefined,
   validFrom: string,
+  validTo: string | null | undefined,
   billingItemId: string,
   billed: BilledRecord[],
 ): PeriodSlot[] {
   const slug = canonicalIntervalSlug(periodSlug)
-  const slots = buildSlotsForYear(year, slug, validFrom)
-  return applyBilledFlags(slots, billingItemId, billed, slug, validFrom)
+  const range: ValidityRange = { validFrom, validTo }
+  const slots = buildSlotsForYear(year, slug, range)
+  return applyBilledFlags(slots, billingItemId, billed, slug, range)
 }
 
 function iterateSlotsFromValidFrom(
-  validFrom: string,
+  range: ValidityRange,
   periodSlug: CanonicalIntervalSlug,
   maxYears: number,
 ): PeriodSlot[] {
-  const startYear = parseIsoDate(validFrom).getFullYear()
+  if (!range.validFrom) return []
+  const startYear = parseIsoDate(range.validFrom).getFullYear()
   const all: PeriodSlot[] = []
   for (let y = startYear; y <= startYear + maxYears; y++) {
-    all.push(...buildSlotsForYear(y, periodSlug, validFrom))
+    all.push(...buildSlotsForYear(y, periodSlug, range))
   }
   return all.filter((s) => s.active)
 }
 
 export function computeNextDue(
   validFrom: string,
+  validTo: string | null | undefined,
   periodSlug: string | null | undefined,
   billingItemId: string,
   billed: BilledRecord[],
@@ -319,22 +346,26 @@ export function computeNextDue(
 ): string | null {
   if (!validFrom) return null
   const slug = canonicalIntervalSlug(periodSlug)
+  const range: ValidityRange = { validFrom, validTo }
   const slots = applyBilledFlags(
-    iterateSlotsFromValidFrom(validFrom, slug, 10),
+    iterateSlotsFromValidFrom(range, slug, 10),
     billingItemId,
     billed,
     slug,
-    validFrom,
+    range,
   )
 
   for (const slot of slots) {
     if (slot.billed) continue
+    if (!isSlotBillable(slot, range)) continue
     if (compareIso(slot.end, todayIso) >= 0) continue
     return slot.start
   }
 
   for (const slot of slots) {
-    if (!slot.billed) return slot.start
+    if (slot.billed) continue
+    if (!isSlotBillable(slot, range)) continue
+    return slot.start
   }
 
   return null
@@ -383,6 +414,7 @@ export function annualizedItemAmount(
 export function isItemDueOnBillingDate(
   billingDate: string,
   validFrom: string,
+  validTo: string | null | undefined,
   periodSlug: string | null | undefined,
   clientCycleSlug: string | null | undefined,
   billingItemId: string,
@@ -393,6 +425,7 @@ export function isItemDueOnBillingDate(
     unbilledItemSlotsInClientWindow(
       billingDate,
       validFrom,
+      validTo,
       periodSlug,
       clientCycleSlug,
       billingItemId,
@@ -418,16 +451,16 @@ export function draftCoveredStartsForItem(
 export function coverageDisplayYears(
   periodSlug: string | null | undefined,
   validFrom: string,
+  validTo: string | null | undefined,
   referenceYear = new Date().getFullYear(),
 ): number[] {
   const slug = canonicalIntervalSlug(periodSlug)
   if (slug !== 'annually') return [referenceYear]
-  if (!validFrom) return [referenceYear]
-  const prevYearStart = isoDate(referenceYear - 1, 1, 1)
-  if (compareIso(validFrom, prevYearStart) <= 0) {
-    return [referenceYear - 1, referenceYear]
-  }
-  return [referenceYear]
+  const range: ValidityRange = { validFrom, validTo }
+  const years = [referenceYear]
+  const prevSlot = buildAnnualSlotForYear(referenceYear - 1, range)[0]
+  if (prevSlot?.active) years.unshift(referenceYear - 1)
+  return years
 }
 
 export function coverageYearsLabel(years: number[]): string {

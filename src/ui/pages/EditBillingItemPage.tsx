@@ -31,6 +31,8 @@ export function EditBillingItemPage() {
     description: '',
     isActive: true,
     validFrom: '',
+    validTo: '',
+    validToUnlimited: true,
     billingItemTypeId: '',
     clientId: '',
   })
@@ -51,6 +53,8 @@ export function EditBillingItemPage() {
       description: billingItem.description ?? '',
       isActive: billingItem.is_active,
       validFrom: billingItem.valid_from ?? '',
+      validTo: billingItem.valid_to ?? '',
+      validToUnlimited: !billingItem.valid_to,
       billingItemTypeId: billingItem.billing_item_type_id,
       clientId: billingItem.client_id,
     })
@@ -75,6 +79,14 @@ export function EditBillingItemPage() {
       setError(t('editBillingItemModal.errorFields'))
       return
     }
+    if (!values.validToUnlimited && !values.validTo) {
+      setError(t('addBillingItemModal.errorValidToRequired'))
+      return
+    }
+    if (!values.validToUnlimited && values.validTo < values.validFrom) {
+      setError(t('addBillingItemModal.errorValidToBeforeFrom'))
+      return
+    }
 
     setSubmitting(true)
     const updatePayload: Record<string, unknown> = {
@@ -83,6 +95,7 @@ export function EditBillingItemPage() {
       description: values.description.trim() || null,
       is_active: values.isActive,
       valid_from: values.validFrom,
+      valid_to: values.validToUnlimited ? null : values.validTo,
       billing_item_type_id: values.billingItemTypeId,
     }
     if (!hasBillingHistory(billingItem.id, billedRecords)) {

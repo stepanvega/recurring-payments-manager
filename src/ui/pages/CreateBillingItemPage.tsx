@@ -27,6 +27,8 @@ export function CreateBillingItemPage() {
     description: '',
     isActive: true,
     validFrom: todayIso(),
+    validTo: '',
+    validToUnlimited: true,
     billingItemTypeId: '',
     clientId: '',
   })
@@ -61,6 +63,14 @@ export function CreateBillingItemPage() {
       setError(t('addBillingItemModal.errorFields'))
       return
     }
+    if (!values.validToUnlimited && !values.validTo) {
+      setError(t('addBillingItemModal.errorValidToRequired'))
+      return
+    }
+    if (!values.validToUnlimited && values.validTo < values.validFrom) {
+      setError(t('addBillingItemModal.errorValidToBeforeFrom'))
+      return
+    }
 
     setSubmitting(true)
     const { error: insertError } = await supabase.from('billing_items').insert({
@@ -70,6 +80,7 @@ export function CreateBillingItemPage() {
       description: values.description.trim() || null,
       is_active: values.isActive,
       valid_from: values.validFrom,
+      valid_to: values.validToUnlimited ? null : values.validTo,
       billing_item_type_id: values.billingItemTypeId,
       client_id: values.clientId,
       user_id: userId,
