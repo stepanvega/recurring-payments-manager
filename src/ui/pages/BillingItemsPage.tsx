@@ -8,7 +8,7 @@ import { useBillingItems } from '@/hooks/useBillingItems'
 import { useBilledRecords } from '@/hooks/useBilledRecords'
 import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
 import { computeNextDue, coverageDisplayYears, slotsForCalendarYear } from '@/utils/billingSchedule'
-import { BillingItemPeriodDots } from '@/ui/components/BillingItemPeriodDots'
+import { BillingItemPeriodDots, type CoverageStatusLabels } from '@/ui/components/BillingItemPeriodDots'
 import { supabase } from '@/supabaseClient'
 import { PageTitleWithCount } from '@/ui/components/PageTitleWithCount'
 import { SelectField } from '@/ui/components/SelectField'
@@ -80,6 +80,26 @@ export function BillingItemsPage() {
     [t],
   )
 
+  const coverageStatusLabels = useMemo<CoverageStatusLabels>(
+    () => ({
+      inactive: t('billingItemsPage.coverageInactive'),
+      billed: t('billingItemsPage.coverageBilled'),
+      future: t('billingItemsPage.coverageFuture'),
+      planned: t('billingItemsPage.coveragePlanned'),
+      missed: t('billingItemsPage.coverageMissed'),
+    }),
+    [t],
+  )
+
+  const coverageLegendItems = useMemo(
+    () =>
+      (['billed', 'planned', 'missed', 'future', 'inactive'] as const).map((status) => ({
+        status,
+        label: coverageStatusLabels[status],
+      })),
+    [coverageStatusLabels],
+  )
+
   const handleDeleteBillingItem = async (billingItemId: string) => {
     const ok = window.confirm(t('billingItemsPage.deleteConfirm'))
     if (!ok) return
@@ -148,6 +168,30 @@ export function BillingItemsPage() {
             />
           </div>
 
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-slate-900/30 px-3 py-2 ring-1 ring-slate-800/60">
+            <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+              {t('billingItemsPage.coverageLegend')}
+            </span>
+            {coverageLegendItems.map(({ status, label }) => (
+              <span key={status} className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                <span
+                  className={
+                    status === 'billed'
+                      ? 'size-2.5 rounded-full bg-emerald-500 ring-1 ring-emerald-400/60'
+                      : status === 'planned'
+                        ? 'size-2.5 rounded-full bg-sky-500 ring-1 ring-sky-400/60'
+                        : status === 'missed'
+                          ? 'size-2.5 rounded-full bg-rose-500 ring-1 ring-rose-400/60'
+                          : status === 'future'
+                            ? 'size-2.5 rounded-full bg-slate-700/60 ring-1 ring-slate-600/80'
+                            : 'size-2.5 rounded-full bg-slate-800/40 ring-1 ring-slate-700/50'
+                  }
+                />
+                {label}
+              </span>
+            ))}
+          </div>
+
           <div className="space-y-3">
             {filteredBillingItems.map((row) => (
               <article
@@ -176,8 +220,10 @@ export function BillingItemsPage() {
                                   row.valid_to,
                                   row.id,
                                   billedRecords,
+                                  row.client_billing_cycle_slug,
                                 )}
                                 year={year}
+                                statusLabels={coverageStatusLabels}
                               />
                             </div>
                           </div>
