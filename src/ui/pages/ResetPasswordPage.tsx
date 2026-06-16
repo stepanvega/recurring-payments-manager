@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/state/auth/AuthContext'
-import { AuthScreen, authButtonClassName, authInputClassName, authLinkClassName } from '@/ui/layout/AuthScreen'
+import { AuthScreen, AuthPageShell, authButtonClassName, authInputClassName, authLinkClassName } from '@/ui/layout/AuthScreen'
 
 export function ResetPasswordPage() {
   const { t } = useTranslation()
@@ -20,7 +20,7 @@ export function ResetPasswordPage() {
     return () => window.clearTimeout(timer)
   }, [loading])
 
-  if (loading || !ready) return <div className="min-h-dvh bg-slate-950" />
+  if (loading || !ready) return <AuthPageShell />
 
   if (isAuthenticated && !isPasswordRecovery) {
     return <Navigate to="/dashboard" replace />
@@ -28,7 +28,7 @@ export function ResetPasswordPage() {
 
   if (!isPasswordRecovery) {
     return (
-      <AuthScreen subtitle={t('auth.resetPasswordTitle')}>
+      <AuthScreen heading={t('auth.resetPasswordTitle')}>
         <p className="text-sm text-rose-300">{t('auth.errorInvalidRecoveryLink')}</p>
         <div className="mt-4 text-center">
           <Link to="/auth/forgot-password" className={authLinkClassName}>
@@ -66,7 +66,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthScreen subtitle={t('auth.resetPasswordTitle')}>
+    <AuthScreen heading={t('auth.resetPasswordTitle')}>
       <form className="space-y-3" onSubmit={handleSubmit}>
         <input
           type="password"

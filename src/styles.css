@@ -82,6 +82,85 @@
   .form-segment-option-active {
     @apply bg-slate-700 text-slate-100 ring-1 ring-inset ring-slate-600;
   }
+
+  .auth-page-shell {
+    @apply relative min-h-dvh overflow-x-hidden;
+  }
+
+  .auth-page-bg {
+    @apply fixed inset-0 -z-10 overflow-hidden text-slate-100;
+    background-color: rgb(2 6 23);
+    background-image:
+      radial-gradient(ellipse 80% 60% at 15% 20%, rgba(30, 58, 138, 0.35) 0%, transparent 55%),
+      radial-gradient(ellipse 70% 50% at 85% 80%, rgba(30, 58, 138, 0.2) 0%, transparent 50%),
+      linear-gradient(160deg, rgb(2 6 23) 0%, rgb(15 23 42) 50%, rgb(2 6 23) 100%);
+  }
+
+  .auth-page-content {
+    @apply relative w-full overflow-x-hidden;
+  }
+
+  .auth-page-bg::before,
+  .auth-page-bg::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(64px);
+  }
+
+  .auth-page-bg::before {
+    top: -8%;
+    left: -5%;
+    width: 40%;
+    height: 40%;
+    background: rgba(30, 58, 138, 0.25);
+  }
+
+  .auth-page-bg::after {
+    bottom: -10%;
+    right: -5%;
+    width: 35%;
+    height: 35%;
+    background: rgba(30, 58, 138, 0.15);
+  }
+
+  .auth-glass-card {
+    @apply relative w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-800/60 bg-slate-900/35 shadow-2xl shadow-black/20 ring-1 ring-slate-800/50 backdrop-blur-xl;
+  }
+
+  .auth-brand-panel {
+    @apply flex flex-col items-center justify-center bg-[#D4AF37] p-6 sm:p-8 lg:p-10;
+  }
+
+  .auth-brand-tagline {
+    @apply text-center text-lg font-semibold leading-snug text-amber-950 sm:text-xl;
+  }
+
+  .auth-form-panel {
+    @apply border-t border-slate-800/60 p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-10 lg:min-h-[22rem];
+  }
+
+  .auth-form-body {
+    @apply min-h-[17.5rem];
+  }
+
+  .auth-mode-segment .form-segment-option-active {
+    @apply bg-[#D4AF37] text-amber-950 ring-1 ring-inset ring-amber-900/25;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+
+  .auth-mode-segment .form-segment-option-active:hover {
+    @apply bg-[#E0BC3E] text-amber-950;
+  }
+
+  @media (max-width: 1023px) {
+    .auth-glass-card {
+      @apply backdrop-blur-md;
+    }
+  }
 }
 
 @layer utilities {

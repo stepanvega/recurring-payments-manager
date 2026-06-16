@@ -2,7 +2,8 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/state/auth/AuthContext'
-import { AuthScreen, authButtonClassName, authInputClassName, authLinkClassName } from '@/ui/layout/AuthScreen'
+import { AuthScreen, AuthPageShell, authButtonClassName, authInputClassName, authLinkClassName } from '@/ui/layout/AuthScreen'
+import { SegmentField } from '@/ui/components/SegmentField'
 
 export function AuthPage() {
   const { t } = useTranslation()
@@ -17,7 +18,7 @@ export function AuthPage() {
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
 
-  if (loading) return <div className="min-h-dvh bg-slate-950" />
+  if (loading) return <AuthPageShell />
   if (isAuthenticated) return <Navigate to="/billing-items" replace />
 
   async function onSignIn() {
@@ -47,35 +48,23 @@ export function AuthPage() {
     setMode('signin')
   }
 
+  const modeOptions = [
+    { value: 'signin', label: t('auth.signIn') },
+    { value: 'signup', label: t('auth.createAccount') },
+  ]
+
   return (
-    <AuthScreen subtitle={t('auth.signInToContinue')}>
-      <div className="mb-4 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setMode('signin')}
-          className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold ${
-            mode === 'signin'
-              ? 'bg-slate-800 text-slate-100 ring-1 ring-slate-700'
-              : 'text-slate-300 hover:bg-slate-800/40'
-          }`}
-        >
-          {t('auth.signIn')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('signup')}
-          className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold ${
-            mode === 'signup'
-              ? 'bg-slate-800 text-slate-100 ring-1 ring-slate-700'
-              : 'text-slate-300 hover:bg-slate-800/40'
-          }`}
-        >
-          {t('auth.createAccount')}
-        </button>
-      </div>
+    <AuthScreen heading={t('auth.signInOrCreateAccount')}>
+      <SegmentField
+        value={mode}
+        onChange={(next) => setMode(next as 'signin' | 'signup')}
+        options={modeOptions}
+        className="auth-mode-segment mb-4"
+        aria-label={t('auth.signInOrCreateAccount')}
+      />
 
       <form
-        className="space-y-3"
+        className="auth-form-body space-y-3"
         onSubmit={(e) => {
           e.preventDefault()
           if (mode === 'signin') {
@@ -85,14 +74,14 @@ export function AuthPage() {
           }
         }}
       >
-        {mode === 'signup' && (
-          <input
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder={t('auth.fullName')}
-            className={authInputClassName}
-          />
-        )}
+        <input
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          placeholder={t('auth.fullName')}
+          className={`${authInputClassName} ${mode === 'signin' ? 'invisible' : ''}`}
+          tabIndex={mode === 'signin' ? -1 : 0}
+          aria-hidden={mode === 'signin'}
+        />
         <input
           type="email"
           value={email}
@@ -108,13 +97,11 @@ export function AuthPage() {
           className={authInputClassName}
         />
 
-        {mode === 'signin' && (
-          <div className="text-right">
-            <Link to="/auth/forgot-password" className={authLinkClassName}>
-              {t('auth.forgotPassword')}
-            </Link>
-          </div>
-        )}
+        <div className={`text-right ${mode === 'signup' ? 'invisible' : ''}`}>
+          <Link to="/auth/forgot-password" className={authLinkClassName} tabIndex={mode === 'signup' ? -1 : 0}>
+            {t('auth.forgotPassword')}
+          </Link>
+        </div>
 
         {error && <div className="text-xs text-rose-300">{error}</div>}
         {info && <div className="text-xs text-emerald-300">{info}</div>}
