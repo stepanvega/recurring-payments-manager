@@ -68,6 +68,64 @@ Do **not** run [`rename_billing_domain_from_step3.sql`](supabase/patches/rename_
 
 In Supabase: **Authentication → Providers** enable **Email**. For local dev you may disable mandatory email confirmation (per your security policy).
 
+#### Custom SMTP (required for production email)
+
+Supabase’s built-in mailer is rate-limited and only sends to team members. For sign-up confirmation, invites, and **forgot password**, configure **Authentication → SMTP Settings** (or **Project Settings → Auth → SMTP**):
+
+| Field | Notes |
+|-------|--------|
+| **Enable custom SMTP** | Turn on |
+| **Host** | Provider SMTP host (e.g. `smtp.resend.com`, `smtp.postmarkapp.com`) |
+| **Port** | Usually `587` (STARTTLS) or `465` (SSL) — match your provider |
+| **Username** | Provider-specific (e.g. Resend: `resend`; SendGrid: `apikey`) |
+| **Password** | API key or app password — not your regular mailbox password |
+| **Sender email** | Must be a **verified** address or domain at your provider |
+| **Sender name** | Display name (e.g. your app name) |
+
+After saving, check **Authentication → Rate Limits** — custom SMTP may start with a low hourly cap; raise it for production.
+
+**Common SMTP errors**
+
+- `535 authentication rejected` — wrong host/port, username, or password (use API key / app password).
+- Email never arrives — verify sender domain in your provider; check provider activity logs and Supabase **Authentication → Logs**.
+
+#### URL configuration (Site URL and redirects)
+
+**Authentication → URL Configuration**
+
+| Setting | Local dev | Production (later) |
+|---------|-----------|-------------------|
+| **Site URL** | `http://localhost:5173` | `https://your-domain.example` |
+| **Redirect URLs** | `http://localhost:5173/**` or at least `http://localhost:5173/auth/reset-password` | `https://your-domain.example/auth/reset-password` |
+
+Site URL is the fallback when no `redirectTo` is passed. Redirect URLs must include every URL the app uses in `resetPasswordForEmail`, sign-up confirmation, etc.
+
+Vite dev server defaults to port **5173** (`npm run dev`).
+
+#### Forgot password flow
+
+The app uses Supabase Auth with the default email template link (`{{ .ConfirmationURL }}`):
+
+1. User opens `/auth` → **Forgot password?** → `/auth/forgot-password`
+2. App calls `resetPasswordForEmail` with `redirectTo` = `{origin}/auth/reset-password`
+3. Supabase sends **Reset password** email via your SMTP
+4. User clicks the link → lands on `/auth/reset-password` with a recovery session
+5. User sets a new password → redirected to `/dashboard` (already signed in)
+
+**Email template (Dashboard):** **Authentication → Email Templates → Reset password**
+
+- Keep the default body with `{{ .ConfirmationURL }}` (do not need a custom `/auth/confirm` route).
+- Optional: customize subject and HTML; the link must remain `{{ .ConfirmationURL }}` so `redirect_to` from the API is included.
+
+**Optional security notification:** **Authentication → Email Templates** — enable **Password changed** if you want users notified after a successful reset.
+
+**Manual test**
+
+1. `/auth/forgot-password` → enter email → generic success message
+2. Check inbox (and Supabase Auth logs for errors)
+3. Click link → `/auth/reset-password` → new password → `/dashboard`
+4. Sign out and sign in with the new password
+
 ---
 
 ## 3. Environment variables

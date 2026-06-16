@@ -19,6 +19,8 @@ import { SuperadminLayout } from '@/ui/layout/SuperadminLayout'
 import { SuperadminUsersPage } from '@/ui/pages/SuperadminUsersPage'
 import { SuperadminSettingsPage } from '@/ui/pages/SuperadminSettingsPage'
 import { AuthPage } from '@/ui/pages/AuthPage'
+import { ForgotPasswordPage } from '@/ui/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/ui/pages/ResetPasswordPage'
 import { RequireAuth } from '@/ui/routing/RequireAuth'
 import { RequireSuperadmin } from '@/ui/routing/RequireSuperadmin'
 
@@ -29,6 +31,8 @@ function RedirectPaymentEdit() {
 
 export const router = createBrowserRouter([
   { path: '/auth', element: <AuthPage /> },
+  { path: '/auth/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/auth/reset-password', element: <ResetPasswordPage /> },
   {
     path: '/',
     element: (

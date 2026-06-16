@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/state/auth/AuthContext'
+import { AuthScreen, authButtonClassName, authInputClassName, authLinkClassName } from '@/ui/layout/AuthScreen'
 
 export function AuthPage() {
   const { t } = useTranslation()
@@ -47,90 +48,85 @@ export function AuthPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-slate-950 px-6 py-10 text-slate-100">
-      <div className="mx-auto w-full max-w-md space-y-4">
-        <div className="space-y-1 text-center">
-          <h1 className="text-xl font-semibold">{t('app.title')}</h1>
-          <p className="text-sm text-slate-400">{t('auth.signInToContinue')}</p>
-        </div>
-
-        <div className="rounded-2xl bg-slate-900/40 p-5 ring-1 ring-slate-800/70">
-          <div className="mb-4 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setMode('signin')}
-              className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold ${
-                mode === 'signin'
-                  ? 'bg-slate-800 text-slate-100 ring-1 ring-slate-700'
-                  : 'text-slate-300 hover:bg-slate-800/40'
-              }`}
-            >
-              {t('auth.signIn')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('signup')}
-              className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold ${
-                mode === 'signup'
-                  ? 'bg-slate-800 text-slate-100 ring-1 ring-slate-700'
-                  : 'text-slate-300 hover:bg-slate-800/40'
-              }`}
-            >
-              {t('auth.createAccount')}
-            </button>
-          </div>
-
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (mode === 'signin') {
-                void onSignIn()
-              } else {
-                void onSignUp()
-              }
-            }}
-          >
-            {mode === 'signup' && (
-              <input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder={t('auth.fullName')}
-                className="w-full rounded-xl bg-slate-950/60 px-3 py-2 text-sm text-slate-100 ring-1 ring-slate-800/70 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-600"
-              />
-            )}
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={t('auth.email')}
-              className="w-full rounded-xl bg-slate-950/60 px-3 py-2 text-sm text-slate-100 ring-1 ring-slate-800/70 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-600"
-            />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={t('auth.password')}
-              className="w-full rounded-xl bg-slate-950/60 px-3 py-2 text-sm text-slate-100 ring-1 ring-slate-800/70 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-600"
-            />
-
-            {error && <div className="text-xs text-rose-300">{error}</div>}
-            {info && <div className="text-xs text-emerald-300">{info}</div>}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-xl bg-slate-900 px-3 py-2 text-sm font-semibold text-slate-100 ring-1 ring-slate-800/70 transition hover:bg-slate-800 disabled:opacity-60"
-            >
-              {submitting
-                ? t('common.pleaseWait')
-                : mode === 'signin'
-                  ? t('auth.signIn')
-                  : t('auth.createAccount')}
-            </button>
-          </form>
-        </div>
+    <AuthScreen subtitle={t('auth.signInToContinue')}>
+      <div className="mb-4 flex gap-2">
+        <button
+          type="button"
+          onClick={() => setMode('signin')}
+          className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold ${
+            mode === 'signin'
+              ? 'bg-slate-800 text-slate-100 ring-1 ring-slate-700'
+              : 'text-slate-300 hover:bg-slate-800/40'
+          }`}
+        >
+          {t('auth.signIn')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('signup')}
+          className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold ${
+            mode === 'signup'
+              ? 'bg-slate-800 text-slate-100 ring-1 ring-slate-700'
+              : 'text-slate-300 hover:bg-slate-800/40'
+          }`}
+        >
+          {t('auth.createAccount')}
+        </button>
       </div>
-    </div>
+
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (mode === 'signin') {
+            void onSignIn()
+          } else {
+            void onSignUp()
+          }
+        }}
+      >
+        {mode === 'signup' && (
+          <input
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder={t('auth.fullName')}
+            className={authInputClassName}
+          />
+        )}
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={t('auth.email')}
+          className={authInputClassName}
+        />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder={t('auth.password')}
+          className={authInputClassName}
+        />
+
+        {mode === 'signin' && (
+          <div className="text-right">
+            <Link to="/auth/forgot-password" className={authLinkClassName}>
+              {t('auth.forgotPassword')}
+            </Link>
+          </div>
+        )}
+
+        {error && <div className="text-xs text-rose-300">{error}</div>}
+        {info && <div className="text-xs text-emerald-300">{info}</div>}
+
+        <button type="submit" disabled={submitting} className={authButtonClassName}>
+          {submitting
+            ? t('common.pleaseWait')
+            : mode === 'signin'
+              ? t('auth.signIn')
+              : t('auth.createAccount')}
+        </button>
+      </form>
+    </AuthScreen>
   )
 }
