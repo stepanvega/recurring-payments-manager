@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 import { useClients } from '@/hooks/useClients'
 import { useClientBillingCycles } from '@/hooks/useIntervalCatalogs'
 import { useBillingItems } from '@/hooks/useBillingItems'
@@ -44,7 +44,7 @@ function UserIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 export function ClientsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { user } = useAuth()
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
@@ -64,8 +64,7 @@ export function ClientsPage() {
   const [expandedClientId, setExpandedClientId] = useState<string | null>(null)
   const [deletingClientId, setDeletingClientId] = useState<string | null>(null)
   const [savingBillingCycleId, setSavingBillingCycleId] = useState<string | null>(null)
-  const locale = localeForIntl(i18n.language)
-  const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
+  const { formatCurrency } = useCurrencyFormat()
 
   const cycleOptions = useMemo(
     () =>
@@ -312,7 +311,7 @@ export function ClientsPage() {
                               <tr key={p.id} className="border-t border-slate-800/70">
                                 <td className="px-4 py-2 text-slate-200">{p.description || t('dashboard.noDescription')}</td>
                                 <td className="px-4 py-2 text-slate-300">{p.type_label || '—'}</td>
-                                <td className="px-4 py-2 text-slate-300">{czk.format(p.billing_amount)}</td>
+                                <td className="px-4 py-2 text-slate-300">{formatCurrency(p.billing_amount)}</td>
                               </tr>
                             ))}
                           </tbody>

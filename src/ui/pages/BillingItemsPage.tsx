@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/state/auth/AuthContext'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 import { localeForIntl } from '@/i18n/locale'
 import { useClients } from '@/hooks/useClients'
 import { useBillingItems } from '@/hooks/useBillingItems'
@@ -44,7 +45,7 @@ export function BillingItemsPage() {
   const [deletingBillingItemId, setDeletingBillingItemId] = useState<string | null>(null)
 
   const locale = localeForIntl(i18n.language)
-  const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
+  const { formatCurrency } = useCurrencyFormat()
   const dateFmt = useMemo(
     () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' }),
     [locale],
@@ -245,7 +246,7 @@ export function BillingItemsPage() {
                       {t('billingItemsPage.metaAmount')}
                     </span>
                     <p className="mt-1 text-xl font-semibold tabular-nums text-slate-50 sm:text-2xl">
-                      {czk.format(row.billing_amount)}
+                      {formatCurrency(row.billing_amount)}
                     </p>
                   </div>
                 </div>

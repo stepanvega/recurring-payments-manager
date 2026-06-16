@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 import { useClients } from '@/hooks/useClients'
 import { useBillingItems, type BillingItemRow } from '@/hooks/useBillingItems'
 import { useBilledRecords } from '@/hooks/useBilledRecords'
@@ -20,7 +20,7 @@ import { supabase } from '@/supabaseClient'
 type BillingStatus = 'planned' | 'invoiced' | 'paid'
 
 export function EditBillingPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { id: billingId } = useParams<{ id: string }>()
   const { user } = useAuth()
@@ -30,8 +30,7 @@ export function EditBillingPage() {
   const { billedRecords } = useBilledRecords(userId, isSuperadmin)
   const { clients } = useClients(userId, isSuperadmin)
 
-  const locale = localeForIntl(i18n.language)
-  const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
+  const { formatCurrency } = useCurrencyFormat()
 
   const [clientName, setClientName] = useState('')
   const [clientId, setClientId] = useState('')
@@ -355,7 +354,7 @@ export function EditBillingPage() {
 
           <BillingItemsSection
             items={items}
-            totalFormatted={czk.format(total)}
+            totalFormatted={formatCurrency(total)}
             canEdit={isPlanned}
             onRemove={handleRemoveItem}
             onAddClick={() => setAddModalOpen(true)}

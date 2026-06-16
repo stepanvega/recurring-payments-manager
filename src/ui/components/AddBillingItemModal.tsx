@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@/ui/components/Modal'
 import { SegmentField } from '@/ui/components/SegmentField'
-import { localeForIntl } from '@/i18n/locale'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 import type { BillingItemRow } from '@/hooks/useBillingItems'
 import { chargeBreakdown } from '@/utils/billingSchedule'
 
@@ -23,9 +23,8 @@ export function AddBillingItemModal({
   onAddRecurring,
   onAddSimple,
 }: AddBillingItemModalProps) {
-  const { t, i18n } = useTranslation()
-  const locale = localeForIntl(i18n.language)
-  const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
+  const { t } = useTranslation()
+  const { formatCurrency, currencyCode } = useCurrencyFormat()
   const noDesc = t('dashboard.noDescription')
   const [tab, setTab] = useState<AddLineTab>('recurring')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -48,11 +47,11 @@ export function AddBillingItemModal({
     if (breakdown.count > 1) {
       return t('createBilling.amountBreakdown', {
         count: breakdown.count,
-        unit: czk.format(breakdown.unitAmount),
-        total: czk.format(p.billing_amount),
+        unit: formatCurrency(breakdown.unitAmount),
+        total: formatCurrency(p.billing_amount),
       })
     }
-    return czk.format(p.billing_amount)
+    return formatCurrency(p.billing_amount)
   }
 
   const resetState = () => {
@@ -166,7 +165,7 @@ export function AddBillingItemModal({
               </div>
               <div>
                 <label htmlFor="simple-line-amount" className="mb-1.5 block text-sm font-medium text-slate-300">
-                  {t('addBillingItemModal.simpleAmount')}
+                  {t('addBillingItemModal.amountLabel', { currency: currencyCode })}
                 </label>
                 <input
                   id="simple-line-amount"

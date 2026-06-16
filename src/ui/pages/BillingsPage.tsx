@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 import { useBillings } from '@/hooks/useBillings'
 import { useClients } from '@/hooks/useClients'
 import { useBillingItems } from '@/hooks/useBillingItems'
@@ -32,7 +33,7 @@ export function BillingsPage() {
 
   const locale = localeForIntl(i18n.language)
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
-  const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
+  const { formatCurrency } = useCurrencyFormat()
 
   const billingItemMap = useMemo(
     () => Object.fromEntries(billingItemTemplates.map((p) => [p.id, p])),
@@ -215,7 +216,7 @@ export function BillingsPage() {
                         {t('billingsPage.colTotal')}
                       </span>
                       <p className="mt-1 text-xl font-semibold tabular-nums text-slate-50 sm:text-2xl">
-                        {czk.format(b.total_amount)}
+                        {formatCurrency(b.total_amount)}
                       </p>
                     </div>
                   </div>
@@ -300,7 +301,7 @@ export function BillingsPage() {
                                   </div>
                                 </div>
                                 <div className="text-sm font-medium tabular-nums text-slate-200">
-                                  {czk.format(item.amount_at_time)}
+                                  {formatCurrency(item.amount_at_time)}
                                 </div>
                               </li>
                             )

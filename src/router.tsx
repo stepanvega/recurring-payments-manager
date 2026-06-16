@@ -7,7 +7,11 @@ import { EditBillingItemPage } from '@/ui/pages/EditBillingItemPage'
 import { DashboardPage } from '@/ui/pages/DashboardPage'
 import { NotFoundPage } from '@/ui/pages/NotFoundPage'
 import { ClientsPage } from '@/ui/pages/ClientsPage'
-import { SettingsPage } from '@/ui/pages/SettingsPage'
+import { SettingsLayout } from '@/ui/layout/SettingsLayout'
+import { PersonalSettingsPage } from '@/ui/pages/settings/PersonalSettingsPage'
+import { IntegrationsSettingsPage } from '@/ui/pages/settings/IntegrationsSettingsPage'
+import { IntegrationDetailPage } from '@/ui/pages/settings/IntegrationDetailPage'
+import { BillingsSettingsPage } from '@/ui/pages/settings/BillingsSettingsPage'
 import { BillingsPage } from '@/ui/pages/BillingsPage'
 import { CreateBillingPage } from '@/ui/pages/CreateBillingPage'
 import { EditBillingPage } from '@/ui/pages/EditBillingPage'
@@ -45,7 +49,17 @@ export const router = createBrowserRouter([
       { path: 'billings', element: <BillingsPage /> },
       { path: 'billings/new', element: <CreateBillingPage /> },
       { path: 'billings/:id/edit', element: <EditBillingPage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      {
+        path: 'settings',
+        element: <SettingsLayout />,
+        children: [
+          { index: true, element: <Navigate to="personal" replace /> },
+          { path: 'personal', element: <PersonalSettingsPage /> },
+          { path: 'billings', element: <BillingsSettingsPage /> },
+          { path: 'integrations', element: <IntegrationsSettingsPage /> },
+          { path: 'integrations/:slug', element: <IntegrationDetailPage /> },
+        ],
+      },
     ],
   },
   {

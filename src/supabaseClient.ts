@@ -37,6 +37,11 @@ export type Database = {
         { id: string; full_name?: string | null; email?: string | null; role?: string | null },
         { id?: string; full_name?: string | null; email?: string | null; role?: string | null }
       >
+      profile_settings: TableDef<
+        { user_id: string; key: string; value: unknown; updated_at: string },
+        { user_id: string; key: string; value?: unknown; updated_at?: string },
+        { user_id?: string; key?: string; value?: unknown; updated_at?: string }
+      >
       users: TableDef<
         { id: string; email: string | null },
         { id: string; email?: string | null },

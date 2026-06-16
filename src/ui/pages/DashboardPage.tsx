@@ -2,8 +2,8 @@ import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
-import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 import { useBillingItems } from '@/hooks/useBillingItems'
 import { useBillings } from '@/hooks/useBillings'
 import { useClients } from '@/hooks/useClients'
@@ -85,7 +85,7 @@ function IntervalAmountCard({
 }
 
 export function DashboardPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { user } = useAuth()
   const userId = user?.id ?? null
   const isSuperadmin = user?.role === 'superadmin'
@@ -94,10 +94,9 @@ export function DashboardPage() {
   const { billings, billingItems: billingLineItems, loading: loadingBillings, error: billingsError } = useBillings(userId, isSuperadmin)
   const { clients, loading: loadingClients, error: clientsError } = useClients(userId, isSuperadmin)
 
-  const locale = localeForIntl(i18n.language)
-  const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
+  const { formatCurrency } = useCurrencyFormat()
 
-  const formatAmount = (amount: number) => czk.format(amount)
+  const formatAmount = (amount: number) => formatCurrency(amount)
 
   const billingItemIntervalMap = useMemo(() => {
     const map: Record<string, string> = {}

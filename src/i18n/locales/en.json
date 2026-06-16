@@ -188,6 +188,7 @@
     "title": "Add line item",
     "addItem": "Add item",
     "amountCzk": "Amount (CZK)",
+    "amountLabel": "Amount ({{currency}})",
     "amountInterval": "Amount interval",
     "billingItemPeriod": "Item billing period",
     "billingItemPeriodLocked": "Cannot change after the item has been billed.",
@@ -265,10 +266,10 @@
     "deleteConfirm": "Delete this client?",
     "deleteClient": "Delete client",
     "activePayments": "Active payments",
-    "activePaymentTemplates": "Active payment templates",
+    "activePaymentTemplates": "Active billing item templates",
     "loadingPayments": "Loading payments…",
     "noActivePayments": "No active payments.",
-    "activeCountTitle": "{{count}} active payment templates",
+    "activeCountTitle": "{{count}} active billing item templates",
     "billingCycle": "Billing cycle",
     "colDescription": "Description",
     "colType": "Type",
@@ -346,6 +347,9 @@
   "settingsPage": {
     "title": "Settings",
     "subtitle": "Manage your account and preferences.",
+    "tabPersonal": "Personal",
+    "tabBillings": "Billings",
+    "tabIntegrations": "Integrations",
     "sectionPersonal": "Personal",
     "fullName": "Full name",
     "fullNamePlaceholder": "Your name",
@@ -354,6 +358,24 @@
     "nameSaved": "Name updated.",
     "errorNameRequired": "Enter your name.",
     "errorSaveFailed": "Could not save changes."
+  },
+  "settingsBillings": {
+    "sectionTitle": "Billings",
+    "currencyLabel": "Account currency",
+    "currencyHint": "Amounts across the app will be formatted in this currency.",
+    "saveCurrency": "Save currency",
+    "currencySaved": "Currency updated.",
+    "errorSaveFailed": "Could not save changes."
+  },
+  "settingsIntegrations": {
+    "title": "Integrations",
+    "subtitle": "Connect external services to your billing workflow.",
+    "backToList": "Back to integrations",
+    "detailComingSoon": "Configuration coming soon.",
+    "fakturoid": {
+      "name": "Fakturoid",
+      "description": "Sync invoices and billing data with Fakturoid."
+    }
   },
   "usersPage": {
     "title": "User management",

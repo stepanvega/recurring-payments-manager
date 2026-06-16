@@ -1,7 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '@/components/common/Icon'
-import { localeForIntl } from '@/i18n/locale'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 import type { BillingItemRow } from '@/hooks/useBillingItems'
 import { chargeBreakdown } from '@/utils/billingSchedule'
 
@@ -39,9 +39,8 @@ export function BillingItemsSection({
   itemsEmpty,
   addNewItemLabel,
 }: BillingItemsSectionProps) {
-  const { t, i18n } = useTranslation()
-  const locale = localeForIntl(i18n.language)
-  const czk = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' })
+  const { t } = useTranslation()
+  const { formatCurrency } = useCurrencyFormat()
 
   const title = itemsTitle ?? t('createBillingPage.itemsTitle')
   const empty = itemsEmpty ?? t('createBillingPage.itemsEmpty')
@@ -54,8 +53,8 @@ export function BillingItemsSection({
     if (breakdown.count <= 1) return null
     return t('createBilling.amountBreakdown', {
       count: breakdown.count,
-      unit: czk.format(breakdown.unitAmount),
-      total: czk.format(item.amount_at_time),
+      unit: formatCurrency(breakdown.unitAmount),
+      total: formatCurrency(item.amount_at_time),
     })
   }
 
@@ -99,7 +98,7 @@ export function BillingItemsSection({
                     />
                   ) : (
                     <div className="shrink-0 text-sm font-medium tabular-nums text-slate-200">
-                      {czk.format(item.amount_at_time)}
+                      {formatCurrency(item.amount_at_time)}
                     </div>
                   )}
                   {canEdit && (
