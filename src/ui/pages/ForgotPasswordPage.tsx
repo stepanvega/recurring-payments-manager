@@ -51,7 +51,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthScreen title={t('app.title')} subtitle={t('auth.forgotPasswordTitle')}>
+    <AuthScreen subtitle={t('auth.forgotPasswordTitle')}>
       <p className="mb-4 text-sm text-slate-400">{t('auth.forgotPasswordHint')}</p>
 
       <form className="space-y-3" onSubmit={handleSubmit}>

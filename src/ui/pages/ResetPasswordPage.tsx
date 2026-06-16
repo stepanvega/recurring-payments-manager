@@ -28,7 +28,7 @@ export function ResetPasswordPage() {
 
   if (!isPasswordRecovery) {
     return (
-      <AuthScreen title={t('app.title')} subtitle={t('auth.resetPasswordTitle')}>
+      <AuthScreen subtitle={t('auth.resetPasswordTitle')}>
         <p className="text-sm text-rose-300">{t('auth.errorInvalidRecoveryLink')}</p>
         <div className="mt-4 text-center">
           <Link to="/auth/forgot-password" className={authLinkClassName}>
@@ -66,7 +66,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthScreen title={t('app.title')} subtitle={t('auth.resetPasswordTitle')}>
+    <AuthScreen subtitle={t('auth.resetPasswordTitle')}>
       <form className="space-y-3" onSubmit={handleSubmit}>
         <input
           type="password"

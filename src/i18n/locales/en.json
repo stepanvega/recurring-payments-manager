@@ -36,7 +36,7 @@
     "annually": "Annually"
   },
   "app": {
-    "title": "Recuring payments",
+    "title": "Recuring billings management",
     "accessDenied": "Access denied"
   },
   "auth": {
@@ -374,7 +374,29 @@
     "saveName": "Save name",
     "nameSaved": "Name updated.",
     "errorNameRequired": "Enter your name.",
-    "errorSaveFailed": "Could not save changes."
+    "errorSaveFailed": "Could not save changes.",
+    "changeFullName": "Change full name",
+    "sectionEmail": "Email",
+    "currentEmail": "Current email",
+    "newEmail": "New email",
+    "changeEmail": "Change email",
+    "sendEmailVerification": "Send verification email",
+    "saveAndSendEmailVerification": "Save and send verification email",
+    "emailVerificationSent": "Check your inbox to confirm the new email address.",
+    "emailPendingConfirmation": "Confirmation pending for {{email}}. Check your inbox.",
+    "sectionPassword": "Password",
+    "currentPassword": "Current password",
+    "changePassword": "Change password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "savePassword": "Save password",
+    "passwordSaved": "Password updated.",
+    "errorEmailInvalid": "Enter a valid email address.",
+    "errorEmailSame": "Enter a different email address.",
+    "errorPasswordMismatch": "Passwords do not match.",
+    "errorPasswordRequired": "Enter a password.",
+    "errorEmailChangeFailed": "Could not request email change.",
+    "errorPasswordChangeFailed": "Could not update password."
   },
   "settingsBillings": {
     "sectionTitle": "Billings",

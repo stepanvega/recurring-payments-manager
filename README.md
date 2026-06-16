@@ -96,7 +96,7 @@ After saving, check **Authentication → Rate Limits** — custom SMTP may start
 | Setting | Local dev | Production (later) |
 |---------|-----------|-------------------|
 | **Site URL** | `http://localhost:5173` | `https://your-domain.example` |
-| **Redirect URLs** | `http://localhost:5173/**` or at least `http://localhost:5173/auth/reset-password` | `https://your-domain.example/auth/reset-password` |
+| **Redirect URLs** | `http://localhost:5173/**` or at least `http://localhost:5173/auth/reset-password` and `http://localhost:5173/settings/personal` | `https://your-domain.example/auth/reset-password` and `https://your-domain.example/settings/personal` |
 
 Site URL is the fallback when no `redirectTo` is passed. Redirect URLs must include every URL the app uses in `resetPasswordForEmail`, sign-up confirmation, etc.
 
@@ -125,6 +125,25 @@ The app uses Supabase Auth with the default email template link (`{{ .Confirmati
 2. Check inbox (and Supabase Auth logs for errors)
 3. Click link → `/auth/reset-password` → new password → `/dashboard`
 4. Sign out and sign in with the new password
+
+#### Change email (Settings → Personal)
+
+From **Settings → Personal**, users can request a new email via `updateUser({ email })`. Supabase sends a **Change email address** message with `{{ .ConfirmationURL }}`; after the user clicks the link, Auth syncs `profiles.email` and the UI shows the updated address.
+
+**Dashboard checklist**
+
+| Setting | Value |
+|---------|--------|
+| **Redirect URLs** | `http://localhost:5173/settings/personal` (+ production URL) |
+| **Email template** | **Change email address** — default `{{ .ConfirmationURL }}` |
+| **Secure Email Change** | If enabled, Supabase may send confirmation to both old and new addresses; links still use `{{ .ConfirmationURL }}` |
+
+**Manual test**
+
+1. `/settings/personal` → enter new email → verification sent message
+2. Pending banner shows the new address until confirmed
+3. Click link in email → return to `/settings/personal` with updated email
+4. `profiles.email` matches Auth email in the database
 
 ---
 
