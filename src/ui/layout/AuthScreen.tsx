@@ -13,9 +13,16 @@ export function AuthScreen({ title, subtitle, children }: AuthScreenProps) {
   return (
     <div className="min-h-dvh bg-slate-950 px-6 py-10 text-slate-100">
       <div className="mx-auto w-full max-w-md space-y-4">
-        <div className="space-y-1 text-center">
-          <h1 className="text-xl font-semibold">{title ?? t('app.title')}</h1>
-          {subtitle && <p className="text-sm text-slate-400">{subtitle}</p>}
+        <div className="space-y-3 text-center">
+          <img
+            src="/images/biilex_logo_white.svg"
+            alt="Biilex"
+            className="mx-auto h-[1.225rem] w-auto max-w-[6.65rem] object-contain sm:h-[1.4rem] sm:max-w-[7.7rem]"
+          />
+          <div className="space-y-1">
+            <h1 className="text-xl font-semibold">{title ?? t('app.title')}</h1>
+            {subtitle && <p className="text-sm text-slate-400">{subtitle}</p>}
+          </div>
         </div>
 
         <div className="rounded-2xl bg-slate-900/40 p-5 ring-1 ring-slate-800/70">{children}</div>

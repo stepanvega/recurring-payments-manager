@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/supabaseClient'
-import { authResetPasswordUrl } from '@/utils/authRedirect'
+import { authPersonalSettingsUrl, authResetPasswordUrl } from '@/utils/authRedirect'
 import type { AuthUser, Role } from './types'
 
 type AuthContextValue = {
@@ -18,6 +18,8 @@ type AuthContextValue = {
   ) => Promise<{ error: string | null }>
   resetPasswordForEmail: (email: string) => Promise<{ error: string | null }>
   updatePassword: (password: string) => Promise<{ error: string | null }>
+  changePassword: (password: string) => Promise<{ error: string | null }>
+  requestEmailChange: (email: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   updateDisplayName: (fullName: string) => Promise<{ error: string | null }>
 }
@@ -43,6 +45,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .eq('id', authUser.id)
       .maybeSingle()
 
+    const authEmail = authUser.email ?? profile?.email ?? ''
+    if (authEmail && profile?.email !== authEmail) {
+      await supabase.from('profiles').update({ email: authEmail }).eq('id', authUser.id)
+    }
+
     const role = profile?.role === 'superadmin' ? 'superadmin' : 'user'
     const name =
       profile?.full_name?.trim() ||
@@ -50,9 +57,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       authUser.email?.split('@')[0] ||
       'User'
 
+    const pendingEmail = authUser.new_email?.trim() || null
+
     setUser({
       id: authUser.id,
-      email: authUser.email ?? profile?.email ?? '',
+      email: authEmail,
+      pendingEmail,
       name,
       role,
     })
@@ -121,6 +131,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { error } = await supabase.auth.updateUser({ password })
         if (error) return { error: error.message }
         setIsPasswordRecovery(false)
+        return { error: null }
+      },
+      changePassword: async (password) => {
+        const { error } = await supabase.auth.updateUser({ password })
+        return { error: error?.message ?? null }
+      },
+      requestEmailChange: async (email) => {
+        const { error } = await supabase.auth.updateUser(
+          { email },
+          { emailRedirectTo: authPersonalSettingsUrl() },
+        )
+        if (error) return { error: error.message }
+
+        const { data } = await supabase.auth.getSession()
+        await hydrateFromSession(data.session)
         return { error: null }
       },
       signOut: async () => {
