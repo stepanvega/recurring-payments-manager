@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '@/state/auth/AuthContext'
-import { AuthScreen, authButtonClassName, authInputClassName, authLinkClassName } from '@/ui/layout/AuthScreen'
+import { AuthScreen, AuthPageShell, authButtonClassName, authInputClassName, authLinkClassName } from '@/ui/layout/AuthScreen'
 
 const RESEND_COOLDOWN_SECONDS = 60
 
@@ -21,7 +21,7 @@ export function ForgotPasswordPage() {
     return () => window.clearTimeout(timer)
   }, [cooldown])
 
-  if (loading) return <div className="min-h-dvh bg-slate-950" />
+  if (loading) return <AuthPageShell />
   if (isAuthenticated) return <Navigate to="/dashboard" replace />
 
   async function handleSubmit(e: React.FormEvent) {
@@ -51,9 +51,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthScreen subtitle={t('auth.forgotPasswordTitle')}>
-      <p className="mb-4 text-sm text-slate-400">{t('auth.forgotPasswordHint')}</p>
-
+    <AuthScreen heading={t('auth.forgotPasswordTitle')} description={t('auth.forgotPasswordHint')}>
       <form className="space-y-3" onSubmit={handleSubmit}>
         <input
           type="email"

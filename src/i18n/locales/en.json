@@ -41,6 +41,8 @@
   },
   "auth": {
     "signInToContinue": "Sign in to continue",
+    "signInOrCreateAccount": "Sign in or create account",
+    "brandTagline": "Co můžeš vyúčtovat dnes, neodkládej na zítra",
     "signIn": "Sign in",
     "createAccount": "Create account",
     "fullName": "Full name",

@@ -2,32 +2,53 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 
 type AuthScreenProps = {
-  title?: string
-  subtitle?: string
+  heading?: string
+  description?: string
   children: React.ReactNode
 }
 
-export function AuthScreen({ title, subtitle, children }: AuthScreenProps) {
+export function AuthPageShell({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="auth-page-shell">
+      <div className="auth-page-bg" aria-hidden="true" />
+      <div className="auth-page-content flex min-h-dvh items-center justify-center px-4 py-8 sm:px-6">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function AuthScreen({ heading, description, children }: AuthScreenProps) {
   const { t } = useTranslation()
 
   return (
-    <div className="min-h-dvh bg-slate-950 px-6 py-10 text-slate-100">
-      <div className="mx-auto w-full max-w-md space-y-4">
-        <div className="space-y-3 text-center">
-          <img
-            src="/images/biilex_logo_white.svg"
-            alt="Biilex"
-            className="mx-auto h-[1.225rem] w-auto max-w-[6.65rem] object-contain sm:h-[1.4rem] sm:max-w-[7.7rem]"
-          />
-          <div className="space-y-1">
-            <h1 className="text-xl font-semibold">{title ?? t('app.title')}</h1>
-            {subtitle && <p className="text-sm text-slate-400">{subtitle}</p>}
+    <AuthPageShell>
+      <div className="w-full min-w-0 max-w-3xl space-y-6">
+        <img
+          src="/images/biilex_logo_white.svg"
+          alt="Biilex"
+          className="mx-auto h-[1.225rem] w-auto max-w-[6.65rem] object-contain sm:h-[1.4rem] sm:max-w-[7.7rem]"
+        />
+
+        <div className="auth-glass-card">
+          <div className="flex flex-col lg:grid lg:grid-cols-2">
+            <div className="auth-brand-panel">
+              <p className="auth-brand-tagline">{t('auth.brandTagline')}</p>
+            </div>
+
+            <div className="auth-form-panel">
+              {(heading || description) && (
+                <div className="mb-5 space-y-1">
+                  {heading && <h1 className="text-xl font-semibold">{heading}</h1>}
+                  {description && <p className="text-sm text-slate-400">{description}</p>}
+                </div>
+              )}
+              {children}
+            </div>
           </div>
         </div>
-
-        <div className="rounded-2xl bg-slate-900/40 p-5 ring-1 ring-slate-800/70">{children}</div>
       </div>
-    </div>
+    </AuthPageShell>
   )
 }
 
