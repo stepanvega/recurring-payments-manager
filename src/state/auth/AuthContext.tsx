@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/supabaseClient'
+import { authResetPasswordUrl } from '@/utils/authRedirect'
 import type { AuthUser, Role } from './types'
 
 type AuthContextValue = {
   user: AuthUser | null
   loading: boolean
   isAuthenticated: boolean
+  isPasswordRecovery: boolean
   hasRole: (role: Role) => boolean
   signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>
   signUpWithPassword: (
@@ -14,6 +16,8 @@ type AuthContextValue = {
     password: string,
     fullName?: string,
   ) => Promise<{ error: string | null }>
+  resetPasswordForEmail: (email: string) => Promise<{ error: string | null }>
+  updatePassword: (password: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   updateDisplayName: (fullName: string) => Promise<{ error: string | null }>
 }
@@ -23,6 +27,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false)
 
   async function hydrateFromSession(session: Session | null) {
     if (!session?.user) {
@@ -60,7 +65,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await hydrateFromSession(data.session)
     })()
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true)
+      }
       void hydrateFromSession(session)
     })
 
@@ -72,6 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       loading,
       isAuthenticated: user !== null,
+      isPasswordRecovery,
       hasRole: (role: Role) => user?.role === role,
       signInWithPassword: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -102,9 +111,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         return { error: profileError?.message ?? null }
       },
+      resetPasswordForEmail: async (email) => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: authResetPasswordUrl(),
+        })
+        return { error: error?.message ?? null }
+      },
+      updatePassword: async (password) => {
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) return { error: error.message }
+        setIsPasswordRecovery(false)
+        return { error: null }
+      },
       signOut: async () => {
         await supabase.auth.signOut()
         setUser(null)
+        setIsPasswordRecovery(false)
       },
       updateDisplayName: async (fullName: string) => {
         if (!user) return { error: 'Not signed in.' }
@@ -121,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: null }
       },
     }
-  }, [user, loading])
+  }, [user, loading, isPasswordRecovery])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
@@ -131,4 +153,3 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')
   return ctx
 }
-
