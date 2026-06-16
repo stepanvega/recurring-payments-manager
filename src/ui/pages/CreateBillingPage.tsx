@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
-import { localeForIntl } from '@/i18n/locale'
 import { useAuth } from '@/state/auth/AuthContext'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 import { useClients } from '@/hooks/useClients'
 import { useBillingItems, type BillingItemRow } from '@/hooks/useBillingItems'
 import { useBilledRecords } from '@/hooks/useBilledRecords'
@@ -18,7 +18,7 @@ import { SelectField } from '@/ui/components/SelectField'
 import { supabase } from '@/supabaseClient'
 
 export function CreateBillingPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { user } = useAuth()
@@ -32,8 +32,7 @@ export function CreateBillingPage() {
   )
   const { billedRecords, loading: billedRecordsLoading } = useBilledRecords(userId, isSuperadmin)
 
-  const locale = localeForIntl(i18n.language)
-  const czk = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }), [locale])
+  const { formatCurrency } = useCurrencyFormat()
   const todayIso = new Date().toISOString().slice(0, 10)
 
   const prefillFromUrl = searchParams.get('prefill') === '1'
@@ -321,7 +320,7 @@ export function CreateBillingPage() {
         ) : (
           <BillingItemsSection
             items={items}
-            totalFormatted={czk.format(total)}
+            totalFormatted={formatCurrency(total)}
             canEdit
             onRemove={handleRemoveItem}
             onAddClick={() => setAddModalOpen(true)}

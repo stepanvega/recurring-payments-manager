@@ -6,6 +6,7 @@ import type { IntervalCatalogOption } from '@/hooks/useIntervalCatalogs'
 import { translatePaymentIntervalLabel } from '@/i18n/paymentIntervalLabel'
 import { SegmentField } from '@/ui/components/SegmentField'
 import { SelectField } from '@/ui/components/SelectField'
+import { useCurrencyFormat } from '@/hooks/useCurrencyFormat'
 
 export type BillingItemFormValues = {
   amount: string
@@ -72,6 +73,7 @@ export function BillingItemFormFields({
   disabled = false,
 }: BillingItemFormFieldsProps) {
   const { t } = useTranslation()
+  const { currencyCode } = useCurrencyFormat()
 
   const clientOptions = useMemo(
     () => clients.map((c) => ({ value: c.id, label: c.company_name })),
@@ -117,7 +119,7 @@ export function BillingItemFormFields({
 
       <div>
         <label htmlFor="billing-item-amount" className="mb-1.5 block text-sm font-medium text-slate-300">
-          {t('addBillingItemModal.amountCzk')}
+          {t('addBillingItemModal.amountLabel', { currency: currencyCode })}
         </label>
         <input
           id="billing-item-amount"

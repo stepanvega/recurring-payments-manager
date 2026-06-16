@@ -37,6 +37,16 @@ CREATE TABLE public.profiles (
   role text NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'superadmin'))
 );
 
+CREATE TABLE public.profile_settings (
+  user_id uuid NOT NULL REFERENCES public.profiles (id) ON DELETE CASCADE,
+  key text NOT NULL,
+  value jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, key)
+);
+
+CREATE INDEX profile_settings_user_id_idx ON public.profile_settings (user_id);
+
 CREATE TABLE public.billing_item_types (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
@@ -209,6 +219,7 @@ ON CONFLICT (slug) DO NOTHING;
 -- -----------------------------------------------------------------------------
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profile_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.billing_item_types ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.client_billing_cycles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.amount_intervals ENABLE ROW LEVEL SECURITY;
@@ -235,6 +246,11 @@ CREATE POLICY profiles_update_superadmin ON public.profiles
   FOR UPDATE TO authenticated
   USING (public.is_superadmin())
   WITH CHECK (public.is_superadmin());
+
+CREATE POLICY profile_settings_all ON public.profile_settings
+  FOR ALL TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
 
 CREATE POLICY billing_item_types_select ON public.billing_item_types
   FOR SELECT TO authenticated
@@ -344,6 +360,7 @@ GRANT EXECUTE ON FUNCTION public.delete_user_cascade(uuid) TO authenticated;
 GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profile_settings TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.billing_item_types TO authenticated;
 GRANT SELECT ON public.client_billing_cycles TO authenticated;
 GRANT SELECT ON public.amount_intervals TO authenticated;
