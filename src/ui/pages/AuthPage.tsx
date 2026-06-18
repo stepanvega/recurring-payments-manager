@@ -19,7 +19,7 @@ export function AuthPage() {
   const [info, setInfo] = useState<string | null>(null)
 
   if (loading) return <AuthPageShell />
-  if (isAuthenticated) return <Navigate to="/billing-items" replace />
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />
 
   async function onSignIn() {
     setSubmitting(true)
@@ -31,7 +31,7 @@ export function AuthPage() {
       setError(result.error)
       return
     }
-    navigate('/billing-items', { replace: true })
+    navigate('/dashboard', { replace: true })
   }
 
   async function onSignUp() {
