@@ -25,7 +25,7 @@ export function AuthScreen({ heading, description, children }: AuthScreenProps) 
     <AuthPageShell>
       <div className="w-full min-w-0 max-w-3xl space-y-6">
         <img
-          src="/images/billex_logo_white.png"
+          src="/images/billex-logo-white-color.svg"
           alt="Billex"
           className="mx-auto h-[1.225rem] w-auto max-w-[6.65rem] object-contain sm:h-[1.4rem] sm:max-w-[7.7rem]"
         />
