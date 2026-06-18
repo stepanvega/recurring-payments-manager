@@ -89,11 +89,7 @@
 
   .auth-page-bg {
     @apply fixed inset-0 -z-10 overflow-hidden text-slate-100;
-    background-color: rgb(2 6 23);
-    background-image:
-      radial-gradient(ellipse 80% 60% at 15% 20%, rgba(30, 58, 138, 0.35) 0%, transparent 55%),
-      radial-gradient(ellipse 70% 50% at 85% 80%, rgba(30, 58, 138, 0.2) 0%, transparent 50%),
-      linear-gradient(160deg, rgb(2 6 23) 0%, rgb(15 23 42) 50%, rgb(2 6 23) 100%);
+    background-color: #020616;
   }
 
   .auth-page-content {
@@ -126,19 +122,58 @@
   }
 
   .auth-glass-card {
-    @apply relative w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-800/60 bg-slate-900/35 shadow-2xl shadow-black/20 ring-1 ring-slate-800/50 backdrop-blur-xl;
+    @apply relative w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-800/80 ring-1 ring-slate-800/60;
   }
 
   .auth-brand-panel {
-    @apply flex flex-col items-center justify-center bg-[#D4AF37] p-6 sm:p-8 lg:p-10;
+    @apply surface-bordered relative flex flex-col items-center justify-center overflow-hidden;
+    @apply border-slate-800/80 bg-slate-900/25 p-6 sm:p-8 lg:p-10;
+  }
+
+  .auth-brand-quote {
+    @apply relative z-[1] mx-auto w-full max-w-[16rem] px-6 py-1 sm:max-w-[18rem] sm:px-8;
+  }
+
+  .auth-brand-quote-mark {
+    @apply pointer-events-none absolute font-serif leading-none text-[#D4AF37] select-none;
+    font-size: 3.5rem;
+  }
+
+  .auth-brand-quote-mark-open {
+    top: -0.35rem;
+    left: -0.15rem;
+  }
+
+  .auth-brand-quote-mark-close {
+    bottom: -1.1rem;
+    right: -0.15rem;
+  }
+
+  @media (min-width: 640px) {
+    .auth-brand-quote-mark {
+      font-size: 4.25rem;
+    }
+
+    .auth-brand-quote-mark-close {
+      bottom: -1.35rem;
+    }
   }
 
   .auth-brand-tagline {
-    @apply text-center text-lg font-semibold leading-snug text-amber-950 sm:text-xl;
+    @apply relative z-[1] text-center text-sm font-medium leading-relaxed text-slate-100 sm:text-base;
+  }
+
+  .auth-brand-quote-author {
+    @apply relative z-[1] mt-3 text-center;
+  }
+
+  .auth-brand-quote-author cite {
+    @apply text-[11px] italic text-slate-400 sm:text-xs;
   }
 
   .auth-form-panel {
-    @apply border-t border-slate-800/60 p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-10 lg:min-h-[22rem];
+    @apply surface-bordered relative overflow-hidden;
+    @apply border-t border-slate-800/60 bg-slate-900/25 p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-10 lg:min-h-[22rem];
   }
 
   .auth-form-body {
@@ -154,12 +189,6 @@
 
   .auth-mode-segment .form-segment-option-active:hover {
     @apply bg-[#E0BC3E] text-amber-950;
-  }
-
-  @media (max-width: 1023px) {
-    .auth-glass-card {
-      @apply backdrop-blur-md;
-    }
   }
 }
 

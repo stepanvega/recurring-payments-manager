@@ -33,7 +33,18 @@ export function AuthScreen({ heading, description, children }: AuthScreenProps) 
         <div className="auth-glass-card">
           <div className="flex flex-col lg:grid lg:grid-cols-2">
             <div className="auth-brand-panel">
-              <p className="auth-brand-tagline">{t('auth.brandTagline')}</p>
+              <blockquote className="auth-brand-quote">
+                <span className="auth-brand-quote-mark auth-brand-quote-mark-open" aria-hidden="true">
+                  “
+                </span>
+                <p className="auth-brand-tagline">{t('auth.brandTagline')}</p>
+                <footer className="auth-brand-quote-author">
+                  <cite>{t('auth.brandTaglineAuthor')}</cite>
+                </footer>
+                <span className="auth-brand-quote-mark auth-brand-quote-mark-close" aria-hidden="true">
+                  ”
+                </span>
+              </blockquote>
             </div>
 
             <div className="auth-form-panel">
