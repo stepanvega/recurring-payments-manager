@@ -321,8 +321,8 @@ export function AppLayout() {
         <div className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
           <Link to="/dashboard" className="min-w-0 shrink-0">
             <img
-              src="/images/biilex_logo_white.svg"
-              alt="Biilex"
+              src="/images/billex_logo_white.png"
+              alt="Billex"
               className="h-[1.225rem] w-auto max-w-[6.65rem] object-contain object-left sm:h-[1.4rem] sm:max-w-[7.7rem]"
             />
           </Link>
