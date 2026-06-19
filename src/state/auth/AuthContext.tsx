@@ -109,17 +109,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (error) return { error: error.message }
 
-        const userId = data.user?.id
-        if (!userId) return { error: 'Sign up failed: missing user id.' }
+        if (!data.user?.id) return { error: 'Sign up failed: missing user id.' }
 
-        const { error: profileError } = await supabase.from('profiles').upsert({
-          id: userId,
-          full_name: fullName?.trim() || email.split('@')[0],
-          email: data.user?.email ?? email,
-          role: 'user',
-        })
-
-        return { error: profileError?.message ?? null }
+        // Profile row is created by the auth.users trigger (handle_new_user).
+        // Do not upsert here: with email confirmation there is no session yet, so RLS blocks insert.
+        return { error: null }
       },
       resetPasswordForEmail: async (email) => {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
