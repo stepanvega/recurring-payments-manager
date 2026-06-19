@@ -9,6 +9,17 @@
 --   2) Create the first superadmin: npm run bootstrap:superadmin (see README and .env.local.example).
 -- =============================================================================
 
+-- -----------------------------------------------------------------------------
+-- Tables
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE public.profiles (
+  id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
+  full_name text,
+  email text,
+  role text NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'superadmin'))
+);
+
 -- Helper for RLS policies (checks profiles.role for current auth user)
 CREATE OR REPLACE FUNCTION public.is_superadmin()
 RETURNS boolean
@@ -25,17 +36,6 @@ $$;
 
 REVOKE ALL ON FUNCTION public.is_superadmin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_superadmin() TO authenticated;
-
--- -----------------------------------------------------------------------------
--- Tables
--- -----------------------------------------------------------------------------
-
-CREATE TABLE public.profiles (
-  id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
-  full_name text,
-  email text,
-  role text NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'superadmin'))
-);
 
 CREATE TABLE public.profile_settings (
   user_id uuid NOT NULL REFERENCES public.profiles (id) ON DELETE CASCADE,
